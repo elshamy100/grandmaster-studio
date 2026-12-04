@@ -9,6 +9,7 @@
     "serve": "python3 -m http.server 8000"
   },
   "dependencies": {
+    "@capacitor-community/text-to-speech": "^8.0.2",
     "@capacitor/android": "8.6.3",
     "@capacitor/core": "8.6.3"
   },
