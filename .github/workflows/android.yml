@@ -12,6 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Build number (commit count)
+        run: echo "BUILD_NUMBER=$(git rev-list --count HEAD)" >> $GITHUB_ENV
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -32,6 +36,16 @@ jobs:
         with:
           name: GrandmasterStudio-apk
           path: GrandmasterStudio.apk
+      - name: Publish build release (the app checks this to offer updates)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ env.BUILD_NUMBER }}
+          target_commitish: ${{ github.sha }}
+          name: "إصدار ${{ env.BUILD_NUMBER }}"
+          body: "تحديث تلقائي من آخر commit (${{ github.sha }}). ثبّت الـ APK فوق القديم وتقدمك محفوظ."
+          make_latest: true
+          files: GrandmasterStudio.apk
       - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2

@@ -650,3 +650,7 @@ html[dir=rtl] .coachfloat{inset-inline-end:calc(20px + env(safe-area-inset-left)
 .rung.locked{opacity:.5}
 .dr-stats{display:flex;gap:6px}.dr-time.low{color:var(--bad);border-color:var(--bad);animation:pulse3 .5s infinite alternate}
 @media (max-width:600px){.rung{grid-template-columns:34px minmax(0,1fr);}.rung .rk{display:none}.rung .ra{grid-column:1/-1;justify-content:flex-start}}
+.upd{position:fixed;z-index:95;top:calc(124px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:min(560px,calc(100vw - 24px));padding:12px 12px 12px 16px;border-radius:16px;background:var(--el2);border:1px solid var(--acc);box-shadow:var(--sh3);animation:updin .45s var(--ease)}
+.upd .ue{font-size:28px}.upd>div{flex:1;min-width:0}
+@keyframes updin{from{opacity:0;transform:translate(-50%,-14px)}}
+@media (max-width:760px){.upd{top:calc(112px + env(safe-area-inset-top));flex-wrap:wrap}.upd .btn{flex:1}}

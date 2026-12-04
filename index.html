@@ -20,6 +20,7 @@
 </head>
 <body>
 <div id="app" class="app"><div style="display:grid;place-items:center;min-height:100vh;grid-column:1/-1;color:#8E9AAB;font-family:'IBM Plex Sans Arabic',Inter,sans-serif">Grandmaster Studio…</div></div>
+<script src="js/version.js"></script>
 <script src="js/chess.js"></script>
 <script src="js/data.js"></script>
 <script src="js/data-en.js"></script>
@@ -39,7 +40,8 @@
 <script src="js/views-arena.js"></script>
 <script src="js/views-perf.js"></script>
 <script src="js/views-play.js"></script>
-<script>App.start();</script>
+<script src="js/update.js"></script>
+<script>App.start(); App.updateInit && App.updateInit();</script>
 <script>if ('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>
