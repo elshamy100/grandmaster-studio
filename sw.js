@@ -1,12 +1,12 @@
 /* عامل الخدمة: يحفظ ملفات التطبيق للعمل بدون إنترنت.
    ملفات التطبيق: الشبكة أولًا ثم النسخة المحفوظة (تصل التحديثات فورًا).
    الخطوط والمكتبات الثقيلة: المحفوظ أولًا. غيّر VERSION عند كل إصدار. */
-const VERSION = 'gms-v4';
+const VERSION = 'gms-v5';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/chess.js', './js/data.js', './js/data-en.js', './js/board.js', './js/board3d.js', './js/store.js',
   './js/engine.js', './js/core.js', './js/coach-face.js', './js/views-coach.js', './js/fun.js', './js/lesson.js', './js/exam.js', './js/match.js', './js/views-home.js', './js/views-academy.js',
-  './js/views-arena.js', './js/views-perf.js', './icons/icon-192.png', './icons/icon-512.png'
+  './js/views-arena.js', './js/views-perf.js', './js/views-play.js', './icons/icon-192.png', './icons/icon-512.png'
 ];
 const HEAVY = ['./js/three.min.js', './engine/stockfish.asm.js'];
 

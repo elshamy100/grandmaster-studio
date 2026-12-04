@@ -94,7 +94,7 @@
   const setEval = (el, cpW) => { if (!el) return; const v = Math.max(-1000, Math.min(1000, cpW)); const h = 50 + 50 * (2 / (1 + Math.exp(-.004 * v)) - 1); const i = el.querySelector('i'); if (el.classList.contains('evalh')) i.style.width = h + '%'; else i.style.height = h + '%'; el.title = Engine.fmt(cpW); };
 
   /* ───────── الموجّه والقشرة ───────── */
-  const NAV = [['overview', 'home', 'نظرة عامة', 'Overview'], ['academy', 'library', 'أكاديمية الافتتاحيات', 'Opening Academy'], ['arena', 'swords', 'ساحة التدريب', 'Training Arena'], ['explorer', 'tree', 'مستكشف التفريعات', 'Variation Explorer'], ['tactics', 'flask', 'مختبر التكتيك', 'Tactical Lab'], ['coach', 'spark', 'المدرب الذكي', 'AI Grandmaster'], ['games', 'games', 'مبارياتي', 'My Games'], ['performance', 'chart', 'مركز الأداء', 'Performance Center']];
+  const NAV = [['overview', 'home', 'نظرة عامة', 'Overview'], ['academy', 'library', 'أكاديمية الافتتاحيات', 'Opening Academy'], ['arena', 'swords', 'ساحة التدريب', 'Training Arena'], ['explorer', 'tree', 'مستكشف التفريعات', 'Variation Explorer'], ['tactics', 'flask', 'مختبر التكتيك', 'Tactical Lab'], ['play', 'trophy', 'العب 🎮', 'Play 🎮'], ['coach', 'spark', 'المدرب الذكي', 'AI Grandmaster'], ['games', 'games', 'مبارياتي', 'My Games'], ['performance', 'chart', 'مركز الأداء', 'Performance Center']];
   const ALIAS = { training: 'arena', mastery: 'performance', calendar: 'performance', analysis: 'games', repertoire: 'academy', opening: 'opening' };
   const App = { views: {}, cleanup: null, pending: null, cap: {}, ctx: null };
   App.go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };

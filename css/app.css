@@ -632,3 +632,21 @@ html[dir=rtl] .coachfloat{inset-inline-end:calc(20px + env(safe-area-inset-left)
 .clockrow.low .bar>i{background:var(--bad)}
 #aTalk[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
 .match .board-col .evalv{width:10px}
+
+/* ───────── ساحة الألعاب ───────── */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.pcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;text-align:start;transition:transform .25s var(--ease),border-color .25s,box-shadow .25s}
+.pcard:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:var(--sh2)}
+.pcard .pe{font-size:34px;line-height:1}
+.pcard b{font:600 17px var(--fh)}
+.pcard .pmeta{margin-top:auto;padding-top:6px;font:600 13px var(--fn);color:var(--acc)}
+.pcard.hot{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));background:linear-gradient(160deg,var(--acc-soft),var(--bg2) 70%)}
+.ladder{display:flex;flex-direction:column;gap:8px}
+.rung{display:grid;grid-template-columns:30px 44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2)}
+.rung .rk{color:var(--faint);font-weight:600;text-align:center}.rung .re{font-size:30px;text-align:center}
+.rung .ra{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.rung.won{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}.rung.won .rk::after{content:" ✅"}
+.rung.cur{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.rung.locked{opacity:.5}
+.dr-stats{display:flex;gap:6px}.dr-time.low{color:var(--bad);border-color:var(--bad);animation:pulse3 .5s infinite alternate}
+@media (max-width:600px){.rung{grid-template-columns:34px minmax(0,1fr);}.rung .rk{display:none}.rung .ra{grid-column:1/-1;justify-content:flex-start}}

@@ -41,7 +41,7 @@
         <div class="next">
           <div class="goalrow">${ring(Math.min(1, today / s.goal), 78, 7, String(today), L(`من ${s.goal}`, `of ${s.goal}`))}<div><b>${L('هدف التدريب الحالي', 'Current training goal')}</b><p class="sm muted">${L(`${s.goal} نقلة صحيحة يوميًا في التدريب والألغاز.`, `${s.goal} correct moves a day across training and puzzles.`)} ${due ? L(`${due} مستحقة الآن.`, `${due} due now.`) : ''}</p></div></div>
           <div class="row" style="border:0;padding:0"><span class="ico" style="color:var(--acc)">${icon('library')}</span><div><div class="xs muted">${L('افتتاحية اليوم', 'Opening of the day')}</div><a href="#opening-${ood.id}" style="text-decoration:none"><b>${esc(D.name(ood))}</b> <span class="xs muted num">${esc(ood.eco)}</span></a><div class="sm muted">${App.rich(D.f(ood, 'summary'))}</div></div></div>
-          <div class="tags"><button class="btn pri" id="cont">${icon('play')} ${L('تابع التدريب', 'Continue Training')}</button><a class="btn" href="#opening-${ood.id}">${L('ادرس افتتاحية اليوم', 'Study today’s opening')}</a></div>
+          <div class="tags"><button class="btn pri" id="cont">${icon('play')} ${L('تابع التدريب', 'Continue Training')}</button><a class="btn" href="#opening-${ood.id}">${L('ادرس افتتاحية اليوم', 'Study today’s opening')}</a><button class="btn" id="dailyBtn">☀️ ${(Store.s.daily || {})[new Date(Store.startOfDay(Date.now())).toISOString().slice(0, 10)] != null ? L('جلسة اليوم ✅', "Today's session ✅") : L('جلسة اليوم (5 د)', "Today's session (5 min)")}</button></div>
           <p class="xs muted">${esc(step.why)} · ${esc(D.name(dp.op))} — ${App.rich(D.ln(dp.op, dp.line))}</p>
         </div>
         <div class="metrics">
@@ -82,7 +82,7 @@
       Coach.react('bad', { n: 1 });
       fb('bad', `${san(m.san)} ${L('ليست نقلة ذخيرتك هنا. حاول مجددًا أو اطلب تلميحًا.', 'is not your repertoire move here. Try again or ask for a hint.')}`); }
     $('#ovHint').onclick = () => { if (solved) return; const m = g.move(dp.expected); g.undo(); b.mark({ hint: [m.from] }); fb('info', L(`حرّك ${ChessUI.NAMES.ar[m.piece]} من المربع المضيء.`, `Move the ${ChessUI.NAMES.en[m.piece]} on the highlighted square.`)); };
-    $('#cont').onclick = () => { App.pending = step; App.go('arena'); };
+    $('#cont').onclick = () => { App.pending = step; App.go('arena'); }; $('#dailyBtn').onclick = () => App.playGames.daily();
     el.addEventListener('click', e => { const t = e.target.closest('[data-train]'); if (t) { const [o, l] = t.dataset.train.split('|'); App.pending = { o, l, mode: 'guided' }; App.go('arena'); } });
     const emb = $('#emb'); if (!App.lite()) Studio3D.emblem(emb).catch(() => fallbackEmb(emb)); else fallbackEmb(emb);
   };
