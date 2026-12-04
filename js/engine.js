@@ -22,8 +22,8 @@
         lines[mpv] = { depth, [sm[1]]: +sm[2], pv }; j.onInfo && j.onInfo(Object.values(lines));
       } else if (l.startsWith('bestmove')) { const r = Object.keys(lines).sort().map(k => lines[k]); job = null; j.res({ best: l.split(' ')[1], lines: r }); run(); }
     };
-    w.postMessage('setoption name MultiPV value ' + (j.multipv || 1));
-    w.postMessage('position fen ' + j.fen); w.postMessage('go depth ' + (j.depth || 12));
+    w.postMessage('setoption name MultiPV value ' + (j.multipv || 1)); w.postMessage('setoption name Skill Level value ' + (j.skill == null ? 20 : j.skill));
+    w.postMessage('position fen ' + j.fen); w.postMessage(j.movetime ? 'go depth ' + (j.depth || 12) + ' movetime ' + j.movetime : 'go depth ' + (j.depth || 12));
   }
   window.Engine = {
     available: () => typeof Worker !== 'undefined',

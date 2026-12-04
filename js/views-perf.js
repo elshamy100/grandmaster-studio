@@ -138,7 +138,9 @@
     }
     $('#gNew').onclick = importer;
     $('#gList').onclick = e => { const x = e.target.closest('[data-g]'); if (!x) return; curId = x.dataset.g; listDraw(); view(Store.s.games.find(g => g.id === curId)); };
-    listDraw(); const G = Store.s.games.find(g => g.id === curId); G ? view(G) : importer();
+    const PP = App.pending && App.pending.pgn; App.pending = null;
+    listDraw(); const G = Store.s.games.find(g => g.id === curId);
+    if (PP) { importer(); $('#gPgn').value = PP; const t = new Chess(); if (t.load_pgn(PP, { sloppy: true }) && t.history().length) run(t, 12); } else G ? view(G) : importer();
     return () => roRef && roRef.disconnect();
   };
 })();

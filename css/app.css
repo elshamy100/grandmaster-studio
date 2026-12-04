@@ -624,3 +624,11 @@ html[dir=rtl] .coachfloat{inset-inline-end:calc(20px + env(safe-area-inset-left)
 .les-invite{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:var(--acc-soft)}
 .ls-mini{width:54px;height:54px;flex:none;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 45% 35%,#2a3a52,#111824);box-shadow:0 0 0 2px var(--acc)}
 .ls-mini .cface{margin-top:8%}
+.clockrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:12px}
+.cl-t{font:700 22px var(--fn);min-width:52px}
+.clockrow.low .cl-t{color:var(--bad);animation:pulse3 .5s infinite alternate}
+@keyframes pulse3{to{opacity:.5}}
+.bar.warn>i{background:var(--warn);transition:width .1s linear}
+.clockrow.low .bar>i{background:var(--bad)}
+#aTalk[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
+.match .board-col .evalv{width:10px}

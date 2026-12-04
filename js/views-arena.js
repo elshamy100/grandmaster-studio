@@ -1,7 +1,7 @@
 /* ساحة التدريب بأربعة أنماط، ومختبر التكتيك. */
 (function () {
   const { icon, esc, L, T2, san, pct, secs, D } = App; const A = ACADEMY;
-  const MODES = { guided: ['موجَّه', 'Guided', 'bulb', 'الأستاذ يريك المربع والفكرة قبل كل نقلة.', 'The coach shows the target and idea before each move.'], recall: ['استرجاع', 'Recall', 'target', 'العب من الذاكرة. لا إجابات قبل محاولتك.', 'Play from memory. No answers before you try.'], opponent: ['ضد الخصم', 'Vs Opponent', 'swords', 'الخصم يختار ردودًا مختلفة من الشجرة في كل مرة.', 'The opponent picks different replies from the tree each time.'], blind: ['معصوب العينين', 'Blindfold', 'eyeoff', 'القطع مخفية. تخيّل الرقعة.', 'Pieces are hidden. Visualise the board.'] };
+  const MODES = { guided: ['موجَّه', 'Guided', 'bulb', 'الأستاذ يريك المربع والفكرة قبل كل نقلة.', 'The coach shows the target and idea before each move.'], recall: ['استرجاع', 'Recall', 'target', 'العب من الذاكرة. لا إجابات قبل محاولتك.', 'Play from memory. No answers before you try.'], opponent: ['ضد الخصم', 'Vs Opponent', 'swords', 'الخصم يختار ردودًا مختلفة من الشجرة في كل مرة.', 'The opponent picks different replies from the tree each time.'], blind: ['معصوب العينين', 'Blindfold', 'eyeoff', 'القطع مخفية. تخيّل الرقعة.', 'Pieces are hidden. Visualise the board.'], clock: ['ساعة', 'Clock', 'clock', 'كل نقلة ليها وقت محدد. الوقت بيخلص = غلطة.', 'Each move has a time limit. Time out = mistake.'] };
 
   App.views.arena = function (el) {
     const P = App.pending || {}; App.pending = null; const live = App.live;
@@ -9,15 +9,16 @@
       Store.s.repertoire.forEach(id => { const o = Store.op(id); Store.lines(o).forEach(l => { const st = Store.lineStats(o, l); if (st.status !== 'mastered' && !out.some(x => x.o === o.id && x.l === l.id)) out.push({ o: o.id, l: l.id, mode: st.started ? 'recall' : 'guided' }); }); }); return out; };
     let sel = P.o ? P : (queue()[0] || App.nextStep()); let mode = P.mode || sel.mode || 'recall';
     let op = Store.op(sel.o), line = Store.line(op, sel.l); if (!line || line.kind === 'mistake') line = Store.lines(op)[0];
-    let g, ply, waiting, t0, marks, errAt, hint, res, done, timers = [], analyzed = false;
+    let g, ply, waiting, t0, marks, errAt, hint, res, done, timers = [], analyzed = false, clk = null, fbBusy = false;
+    const stopClock = () => { if (clk) { clearInterval(clk); clk = null; } };
     el.innerHTML = `
     <div class="head"><div><div class="kicker" id="aKick"></div><h1 id="aTitle"></h1><p class="lead" id="aSub"></p></div>
-      <div class="acts"><button class="btn s" id="aLesson">🎧 ${L('درس يوسف', 'Lesson')}</button><div class="seg" id="aMode">${Object.entries(MODES).map(([k, m]) => `<button data-m="${k}" aria-pressed="${k === mode}">${icon(m[2])}${L(m[0], m[1])}</button>`).join('')}</div></div></div>
+      <div class="acts"><button class="btn s" id="aLesson">🎧 ${L('درس يوسف', 'Lesson')}</button><button class="ib" id="aTalk" aria-pressed="${!!Store.s.settings.commentary}" title="${L('يوسف يعلّق بصوته', 'Youssef commentates aloud')}">🎙️</button><div class="seg" id="aMode">${Object.entries(MODES).map(([k, m]) => `<button data-m="${k}" aria-pressed="${k === mode}">${icon(m[2])}${L(m[0], m[1])}</button>`).join('')}</div></div></div>
     <div class="arena">
       <div><div class="board-col"><div id="aEv"></div><div class="grow bsize" id="aB"></div></div></div>
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="panel"><div class="opp"><span class="av" id="aAv"></span><div><b id="aOppN"></b><div class="xs muted" id="aOppS"></div></div><span class="mode-pill" id="aPill" style="margin-inline-start:auto"></span></div>
-          <div style="display:flex;justify-content:space-between;margin:14px 0 6px" class="sm"><span class="muted">${L('التقدم في الخط', 'Line progress')}</span><b class="num" id="aProg"></b></div><div class="bar"><i id="aBar" style="width:0"></i></div><div class="pathbar" id="aPath"></div></div>
+          <div style="display:flex;justify-content:space-between;margin:14px 0 6px" class="sm"><span class="muted">${L('التقدم في الخط', 'Line progress')}</span><b class="num" id="aProg"></b></div><div class="bar"><i id="aBar" style="width:0"></i></div><div class="pathbar" id="aPath"></div><div class="clockrow" id="aClock" hidden><span class="cl-t num" id="aClkT"></span><div class="bar warn"><i id="aClkB"></i></div><div class="seg" id="aClkS">${[5, 8, 12].map(n => `<button data-s="${n}" aria-pressed="${(Store.s.settings.clockSec || 8) === n}">${n}${L('ث', 's')}</button>`).join('')}</div></div></div>
         <div class="les-invite" id="aLes" hidden></div>
         <div class="fb info" id="aFb" aria-live="polite"></div>
         <div class="acts4"><button class="btn" id="bHint">${icon('bulb')}${L('تلميح', 'Hint')}</button><button class="btn" id="bExp">${icon('spark')}${L('اشرح', 'Explain')}</button><button class="btn" id="bRe">${icon('undo')}${L('أعد', 'Restart')}</button><button class="btn" id="bAn">${icon('cpu')}${L('حلّل', 'Analyze')}</button></div>
@@ -38,7 +39,7 @@
     const canReveal = () => mode === 'guided' || !waiting || errAt[ply] > 0;
     function ctx() { App.setCtx({ fen: g.fen(), moves: g.history(), op: op.id, line: line.id, mode, expected: waiting ? expected()[0] : null }); }
     function start() {
-      timers.forEach(clearTimeout); timers = []; g = new Chess(); ply = 0; marks = {}; errAt = {}; hint = 0; res = { ok: 0, n: 0, ms: 0 }; done = false; analyzed = false;
+      timers.forEach(clearTimeout); timers = []; stopClock(); $('#aClock').hidden = mode !== 'clock'; g = new Chess(); ply = 0; marks = {}; errAt = {}; hint = 0; res = { ok: 0, n: 0, ms: 0 }; done = false; analyzed = false;
       b.set({ orientation: op.side, blind: mode === 'blind' }); b.arrows([]); b.mark({ target: [], hint: [] }); b.position(g.fen(), { animate: false });
       Store.s.lastOpening = op.id; Store.s.lastLine = line.id; if (!Store.inRep(op.id)) { Store.s.repertoire.push(op.id); Store.notify(L(`أُضيفت «${op.name}» إلى ذخيرتك.`, `${op.en} was added to your repertoire.`)); } Store.save();
       $('#aKick').textContent = L('ساحة التدريب', 'Training Arena'); $('#aTitle').textContent = D.name(op);
@@ -58,6 +59,28 @@
       evalNow(); advance();
     }
     function prog() { const tot = (mode === 'opponent' ? (cand()[0] || line) : line).moves.split(' ').length; $('#aProg').textContent = `${Math.min(ply, tot)} / ${tot}`; $('#aBar').style.width = Math.min(100, ply / tot * 100) + '%'; }
+    function startClock() {
+      stopClock(); const T = (Store.s.settings.clockSec || 8) * 1000; const st = Date.now(); const myPly = ply; let ticked = 0;
+      const draw = () => { const left = Math.max(0, T - (Date.now() - st)); $('#aClkT').textContent = (left / 1000).toFixed(1); $('#aClkB').style.width = (left / T * 100) + '%'; $('#aClock').classList.toggle('low', left < 3000);
+        if (left < 3000 && Math.floor(left / 1000) !== ticked) { ticked = Math.floor(left / 1000); FX.sound('tick'); }
+        if (left <= 0) { stopClock(); if (!waiting || ply !== myPly || done) return; timeout(); } };
+      draw(); clk = setInterval(draw, 100);
+    }
+    function timeout() { const e = expected()[0]; const m = probe(e); if (!errAt[ply]) { errAt[ply] = 1; res.n++; shared(e).forEach(l => Store.grade(op.id, l.id, ply, false, (Store.s.settings.clockSec || 8) * 1000)); Store.log({ k: 'mv', o: op.id, l: line.id, p: ply, ok: 0, ms: (Store.s.settings.clockSec || 8) * 1000, m: mode, pl: '⏱' }); Store.save(); }
+      hint = 2; FX.sound('bad'); FX.hit(false, $('#aB')); b.arrows([{ from: m.from, to: m.to, color: 'gold' }]); b.mark({ target: [m.to] }); fb('bad', `⏰ ${L('الوقت خلص! النقلة كانت', "Time's up! It was")} ${san(e)}. ${L('العبها عشان تكمّل.', 'Play it to continue.')}`); }
+    async function flashback(wrong) {
+      if (fbBusy || !waiting) return; fbBusy = true; const keep = waiting; waiting = false; stopClock(); const t = new Chess(g.fen()); const w = t.move(wrong); if (!w) { fbBusy = false; waiting = keep; return; }
+      fb('info', `⏪ ${L('لو لعبت', 'If you play')} ${san(wrong)}${L('… خليني أوريك اللي هيحصل', '… let me show you what happens')}`); b.position(t.fen(), App.posMarks(t, w)); b.arrows([]);
+      let r = null; try { r = await Engine.analyse(t.fen(), { depth: 13 }); } catch (e) {}
+      if (!live()) return;
+      if (r && r.lines[0]) { const pv = r.lines[0].pv.slice(0, 4); const sans = []; const ev = Engine.white(t.fen(), r.lines[0]);
+        for (const u of pv) { await new Promise(x => setTimeout(x, 800)); if (!live()) return; const mm = t.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); if (!mm) break; sans.push(mm.san); b.position(t.fen(), App.posMarks(t, mm)); b.arrows([{ from: mm.from, to: mm.to, color: 'bad', op: .7 }]); }
+        const sideV = op.side === 'w' ? ev : -ev; const verdict = sideV < -150 ? L('😱 هتخسر مادة أو موقفك هيبوظ.', '😱 You lose material or your position collapses.') : sideV < 0 ? L('😕 موقفك بيبقى أسوأ.', '😕 Your position gets worse.') : L('🤔 مش كارثة، بس النظرية أحسن.', "🤔 Not a disaster, but theory is better.");
+        fb('bad', `⏪ ${san(wrong)} → ${sans.map(x => san(x)).join(' ')}<br>${L('التقييم بعدها', 'Evaluation after')}: <b class="num">${Engine.fmt(ev)}</b>. ${verdict}<div class="tags" style="margin-top:8px"><button class="btn s pri" id="fBack">↩️ ${L('رجّعني وأجرّب تاني', 'Take me back')}</button></div>`);
+        Coach.say(verdict, 'bad'); await new Promise(x => { const bb = $('#fBack'); if (bb) bb.onclick = x; else x(); }); }
+      else await new Promise(x => setTimeout(x, 1200));
+      if (!live()) return; const last = g.history({ verbose: true }).slice(-1)[0]; b.position(g.fen(), App.posMarks(g, last)); b.arrows([]); waiting = keep; fbBusy = false; fb('info', L('يلا، جرّب النقلة الصح.', 'Go on, find the right move.')); if (mode === 'clock') startClock();
+    }
     function pathbar() { const p = FX.path(op.id, line.id); const nx = FX.nextStep(op.id, line.id);
       $('#aPath').innerHTML = FX.STEPS.map(([k, m, t, e]) => `<button class="pstep ${p[k] ? 'done' : ''} ${nx && nx[0] === k ? 'next' : ''} ${mode === m ? 'cur' : ''}" data-step="${m}" title="${App.T2(t)}"><span class="pe">${p[k] ? e : (nx && nx[0] === k ? '▶' : '·')}</span><span class="pt">${App.T2(t)}</span></button>`).join(''); }
     function openLesson() { App.lesson(op.id, line.id, { onDone: () => { mode = 'guided'; start(); } }); }
@@ -74,17 +97,20 @@
       const c = cand(); prog(); if (!c.length || (mode !== 'opponent' && ply >= line.moves.split(' ').length)) return finish();
       if (mode === 'opponent' && !c.includes(line)) line = c[Math.floor(Math.random() * c.length)];
       if (userTurn()) { waiting = true; t0 = Date.now(); hint = 0; b.mark({ target: [], hint: [] }); b.arrows([]); $('#bShow').hidden = true;
-        if (mode === 'guided') { const e = expected()[0]; const m = probe(e); b.mark({ target: [m.to] }); b.arrows([{ from: m.from, to: m.to, color: 'ok' }]); const note = D.note(op, line, ply); fb('info', `${L('دورك', 'Your move')}: ${san(e)}${note ? `<br><span class="muted">${App.rich(note)}</span>` : ''}`); }
+        if (mode === 'guided') { const e = expected()[0]; const m = probe(e); if (Store.s.settings.commentary) App.say(L('العب ', 'Play ') + e + (D.note(op, line, ply) ? '. ' + D.note(op, line, ply) : '')); b.mark({ target: [m.to] }); b.arrows([{ from: m.from, to: m.to, color: 'ok' }]); const note = D.note(op, line, ply); fb('info', `${L('دورك', 'Your move')}: ${san(e)}${note ? `<br><span class="muted">${App.rich(note)}</span>` : ''}`); }
         else if (ply > 0 && !$('#aFb').classList.contains('ok')) fb('info', L('دورك. ما النقلة النظرية؟', 'Your move. What does theory say?'));
+        if (mode === 'clock') startClock();
         ctx();
       } else { waiting = false; ctx(); timers.push(setTimeout(() => { const opts = [...new Set(c.map(l => l.moves.split(' ')[ply]))];
         const mv = mode === 'opponent' ? opts[Math.floor(Math.random() * opts.length)] : line.moves.split(' ')[ply];
         if (mode === 'opponent') { const lc = c.filter(l => l.moves.split(' ')[ply] === mv); if (!lc.includes(line)) line = lc[Math.floor(Math.random() * lc.length)]; }
-        const m = g.move(mv); ply++; b.position(g.fen(), App.posMarks(g, m)); moves(); evalNow(); advance(); }, ply === 0 ? 450 : 600)); }
+        const m = g.move(mv); ply++; b.position(g.fen(), App.posMarks(g, m)); moves(); evalNow();
+        if (Store.s.settings.commentary && mode !== 'guided') { const n = D.note(op, line, ply - 1); App.say(L('الخصم لعب ', 'Opponent plays ') + m.san + (n ? '. ' + n.split(/[.:،]/)[0] : '')); }
+        advance(); }, ply === 0 ? 450 : 600)); }
     }
     function attempt(mv) {
       if (!waiting || done) return; const m = g.move(mv); if (!m) return; g.undo(); const exp = expected(); const ms = Date.now() - t0;
-      if (exp.includes(m.san)) { g.move(m.san); waiting = false; const clean = !errAt[ply] && hint < 2;
+      if (exp.includes(m.san)) { stopClock(); g.move(m.san); waiting = false; const clean = !errAt[ply] && hint < 2; if (Store.s.settings.commentary && mode !== 'guided') App.say(clean ? L(['تمام', 'برافو', 'ممتاز', 'صح'][ply % 4], ['Good', 'Bravo', 'Excellent', 'Right'][ply % 4]) : L('أيوه كده', 'There you go'));
         if (mode !== 'guided') shared(m.san).forEach(l => Store.grade(op.id, l.id, ply, clean, ms)); if (mode === 'opponent') { const lc = shared(m.san); if (!lc.includes(line)) line = lc[0]; }
         Store.log(mode === 'guided' ? { k: 'gd', o: op.id, l: line.id, p: ply } : { k: 'mv', o: op.id, l: line.id, p: ply, ok: clean ? 1 : 0, ms, m: mode }); res.n++; if (clean) { res.ok++; res.ms += ms; } marks[ply] = clean ? 'ok' : 'x';
         if (mode !== 'guided') { FX.hit(clean, $('#aB')); if (clean) FX.xp(mode === 'blind' ? 8 : 5, $('#aB')); } FX.sound('good');
@@ -94,10 +120,12 @@
       if (!errAt[ply]) { errAt[ply] = 1; res.n++; if (mode !== 'guided') { shared(exp[0]).forEach(l => Store.grade(op.id, l.id, ply, false, ms)); Store.log({ k: 'mv', o: op.id, l: line.id, p: ply, ok: 0, ms, m: mode, pl: m.san }); } Store.save(); } else errAt[ply]++;
       FX.sound('bad'); if (mode !== 'guided') FX.hit(false, $('#aB'));
       b.flash(m.to, 'bad'); b.flash(m.from, 'bad'); $('#bShow').hidden = false; Coach.react('bad', { n: errAt[ply] });
-      fb('bad', `${san(m.san)} ${L('ليست نقلة ذخيرتك.', 'is not your repertoire move.')} ${errAt[ply] >= 2 ? L('استخدم التلميح أو أظهر النقلة.', 'Use a hint or show the move.') : L('فكّر في خطة الافتتاحية وحاول مجددًا.', 'Think about the plan and try again.')}`);
+      fb('bad', `${san(m.san)} ${L('ليست نقلة ذخيرتك.', 'is not your repertoire move.')} ${errAt[ply] >= 2 ? L('استخدم التلميح أو أظهر النقلة.', 'Use a hint or show the move.') : L('فكّر في خطة الافتتاحية وحاول مجددًا.', 'Think about the plan and try again.')}${Store.s.settings.engine && mode !== 'blind' ? `<div class="tags" style="margin-top:8px"><button class="btn s" id="fFlash">⏪ ${L('وريني ليه غلط', 'Show me why')}</button></div>` : ''}`);
+      const fl = $('#fFlash'); if (fl) { const wrongSan = m.san; fl.onclick = () => flashback(wrongSan); }
+      if (Store.s.settings.commentary) App.say(L('لأ، مش دي. فكّر تاني', 'No, not that one. Think again'));
     }
     function finish() {
-      done = true; waiting = false; b.mark({ target: [], hint: [] }); ctx(); const st = Store.lineStats(op, line); const acc = res.n ? res.ok / res.n : 1;
+      done = true; waiting = false; stopClock(); b.mark({ target: [], hint: [] }); ctx(); const st = Store.lineStats(op, line); const acc = res.n ? res.ok / res.n : 1;
       if (st.status === 'mastered' && !Store.s.ach['m-' + op.id + line.id]) { Store.s.ach['m-' + op.id + line.id] = Date.now(); Store.notify(L(`أتقنت «${line.name}».`, `You mastered "${D.ln(op, line)}".`)); b.banner(L('تفريعة متقنة', 'Line mastered'), 'win'); }
       const stepK = { guided: 'g', recall: 'r', opponent: 'o', blind: 'b' }[mode]; const earned = stepK && (stepK === 'g' || (stepK === 'r' ? acc >= .99 : acc >= .8)) && FX.mark(op.id, line.id, stepK);
       if (earned) { FX.sound('win'); FX.burst(stepK === 'b' ? ['👑', '✨', '🎉'] : ['⭐', '✨', '🎉'], 30); FX.xp(stepK === 'b' ? 60 : 30); } else if (acc >= .99 && mode !== 'guided') { FX.sound('win'); FX.burst(['🎉', '✨'], 18); }
@@ -106,8 +134,8 @@
       setTimeout(() => Coach.say(earned ? L(`${stepK === 'b' ? '👑' : '⭐'} برافو! خدت نجمة «${App.T2(FX.STEPS.find(x => x[0] === stepK)[2])}». ${nx ? 'الخطوة الجاية: ' + App.T2(nx[2]) + '.' : ''}`, `${stepK === 'b' ? '👑' : '⭐'} Bravo! You earned the "${App.T2(FX.STEPS.find(x => x[0] === stepK)[2])}" star. ${nx ? 'Next: ' + App.T2(nx[2]) + '.' : ''}`) : why ? '💡 ' + why : L('👍 خلصنا الخط.', '👍 Line done.'), earned ? 'good' : ''), 700);
       Store.save(); pathbar(); const q = queue().filter(x => !(x.o === op.id && x.l === line.id)); const nd = Math.min(...Store.userPlies(op, line).map(p => (Store.s.srs[Store.key(op.id, line.id, p)] || {}).d || Infinity));
       fb(acc >= .99 ? 'ok' : 'info', `<b>${L('انتهى الخط', 'Line complete')}: ${App.rich(D.ln(op, line))}</b><br>${L('الدقة', 'Accuracy')} ${pct(acc)} · ${L('متوسط الزمن', 'avg time')} ${secs(res.ok ? res.ms / res.ok : null)}<br><span class="muted">${L('إتقان الخط', 'Line mastery')} ${pct(st.mastery)}${isFinite(nd) ? ` · ${L('المراجعة القادمة', 'next review')} ${App.fmtDate(nd)}` : ''}</span>
-        ${why ? `<br><span class="sm">💡 ${why}</span>` : ''}<div class="tags" style="margin-top:10px"><button class="btn s pri" id="fStep">${nxt}</button><button class="btn s" id="fA">${icon('undo')} ${L('أعد', 'Again')}</button>${q.length && nx ? `<button class="btn s" id="fN">${icon('play')} ${L('التالي', 'Next')}: ${App.rich(D.ln(Store.op(q[0].o), Store.line(q[0].o, q[0].l)))}</button>` : ''}</div>`);
-      $('#fStep').onclick = afterStep; $('#fA').onclick = start; const n = $('#fN'); if (n) n.onclick = () => { op = Store.op(q[0].o); line = Store.line(op, q[0].l); if (mode !== 'opponent') mode = q[0].mode; start(); }; const r = $('#fR'); if (r) r.onclick = () => { mode = 'recall'; start(); };
+        ${why ? `<br><span class="sm">💡 ${why}</span>` : ''}<div class="tags" style="margin-top:10px"><button class="btn s pri" id="fStep">${nxt}</button><button class="btn s" id="fPlay">♟️ ${L('كمّل الماتش ضد المحرك', 'Play it out vs engine')}</button><button class="btn s" id="fA">${icon('undo')} ${L('أعد', 'Again')}</button>${q.length && nx ? `<button class="btn s" id="fN">${icon('play')} ${L('التالي', 'Next')}: ${App.rich(D.ln(Store.op(q[0].o), Store.line(q[0].o, q[0].l)))}</button>` : ''}</div>`);
+      $('#fStep').onclick = afterStep; $('#fA').onclick = start; $('#fPlay').onclick = () => App.match({ moves: g.history(), side: op.side, title: D.name(op) + ' · ' + D.ln(op, line) }); const n = $('#fN'); if (n) n.onclick = () => { op = Store.op(q[0].o); line = Store.line(op, q[0].l); if (mode !== 'opponent') mode = q[0].mode; start(); }; const r = $('#fR'); if (r) r.onclick = () => { mode = 'recall'; start(); };
       prog(); evalNow('quiet');
     }
     $('#bHint').onclick = () => { if (!waiting) return; const m = probe(expected()[0]); hint = Math.max(hint, 1); b.mark({ hint: [m.from] }); if (mode === 'blind') { b.peek(true); timers.push(setTimeout(() => b.peek(false), 900)); }
@@ -115,6 +143,8 @@
     $('#bShow').onclick = () => { if (!waiting || !errAt[ply]) return; const e = expected()[0]; const m = probe(e); hint = 2; b.arrows([{ from: m.from, to: m.to, color: 'gold' }]); b.mark({ target: [m.to] }); fb('info', `${L('النقلة النظرية', 'The theory move')}: ${san(e)}. ${L('العبها الآن لتثبيتها.', 'Play it now to lock it in.')}`); };
     $('#bPeek').onclick = () => { b.peek(true); hint = Math.max(hint, 1); timers.push(setTimeout(() => b.peek(false), 1500)); };
     $('#bRe').onclick = start; $('#aLesson').onclick = openLesson;
+    $('#aTalk').onclick = e => { const on = !Store.s.settings.commentary; Store.s.settings.commentary = on; Store.save(); e.currentTarget.setAttribute('aria-pressed', on); if (on) App.say(L('أنا معاك، هعلّق على كل نقلة 🎙️', "I'm with you, I'll call every move")); else App.Voice.stop(); App.toast(on ? L('🎙️ يوسف هيعلّق بصوته', '🎙️ Youssef will commentate') : L('🔇 التعليق الصوتي اتقفل', '🔇 Commentary off')); };
+    $('#aClkS').onclick = e => { const x = e.target.closest('[data-s]'); if (!x) return; Store.s.settings.clockSec = +x.dataset.s; Store.save(); $('#aClkS').querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === x)); if (waiting && mode === 'clock') startClock(); };
     $('#aPath').onclick = e => { const x = e.target.closest('[data-step]'); if (!x) return; if (x.dataset.step === 'exam') return openExam(); mode = x.dataset.step; start(); };
     $('#bAn').onclick = () => { if (!canReveal()) { fb('info', L('حاول النقلة أولًا؛ التحليل يُفتح بعد محاولتك.', 'Try the move first; analysis unlocks after your attempt.')); return; } evalNow(true); };
     $('#bExp').onclick = () => { const h = g.history(); const last = h[h.length - 1];
@@ -123,7 +153,7 @@
     $('#aMode').onclick = e => { const x = e.target.closest('[data-m]'); if (x) { mode = x.dataset.m; start(); } };
     $('#aOp').onchange = e => { op = Store.op(e.target.value); line = Store.lines(op).find(l => Store.lineStats(op, l).status !== 'mastered') || Store.lines(op)[0]; start(); };
     $('#aLine').onchange = e => { line = Store.line(op, e.target.value); start(); };
-    start(); return () => timers.forEach(clearTimeout);
+    start(); return () => { timers.forEach(clearTimeout); stopClock(); App.Voice && App.Voice.stop(); };
   };
 
   /* ───────── مختبر التكتيك ───────── */

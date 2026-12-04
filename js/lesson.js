@@ -31,6 +31,7 @@
     stop() { if (this.stopFn) this.stopFn(); this.stopFn = null; }
   };
   App.Voice = Voice;
+  App.say = (text, lang) => { if (!Store.s.settings.commentary) return; const lg = lang || (App.lang() === 'en' ? 'en' : 'ar'); Voice.stop(); Voice.speak(App.spoken(text, lg), { lang: lg, rate: Store.s.settings.lessonRate || 1 }).catch(() => {}); };
 
   /* ───────── تحويل التدوين إلى كلام منطوق ───────── */
   const FA = { a: 'إيه', b: 'بي', c: 'سي', d: 'دي', e: 'إي', f: 'إف', g: 'جي', h: 'إتش' };
@@ -53,6 +54,7 @@
   }
   const spoken = (text, lang) => text.replace(/[⁦-⁩]/g, '').replace(/[–—]/g, (lang === 'en' ? ' then ' : ' ثم ')).replace(SAN_RE, (_, mv) => ' ' + sayMove(mv, lang) + ' ').replace(/\s{2,}/g, ' ').trim();
 
+  App.spoken = (t, lg) => spoken(t, lg);
   /* ───────── نص الدرس ───────── */
   function script(op, line) {
     const en = App.lang() === 'en'; const name = Store.s.settings.name;
