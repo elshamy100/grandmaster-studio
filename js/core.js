@@ -29,6 +29,7 @@
     expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', panel: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M15 3v18"/>', chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     crown: '<path d="M3 7.5l4.5 4L12 4.5l4.5 7L21 7.5l-2 11.5H5z"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     flask: '<path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/>', upload: '<path d="M12 15V3M7 8l5-5 5 5M4 21h16"/>',
+    pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>', mute: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
     quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5"/>', more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
   };
   const icon = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -128,6 +129,7 @@
           <button class="search" id="searchBtn">${icon('search')}<span class="lbl">${L('ابحث: افتتاحية، تفريعة، لغز', 'Search openings, lines, puzzles')}</span><kbd>Ctrl K</kbd></button>
           <button class="ib lang" id="langBtn" aria-label="${L('English', 'العربية')}">${L('EN', 'ع')}</button>
           <button class="ib" id="themeBtn" aria-label="${L('المظهر', 'Theme')}"></button>
+          <button class="xpchip" id="xpChip"></button>
           <button class="ib" id="bellBtn" aria-label="${L('الإشعارات', 'Notifications')}">${icon('bell')}<i class="dot" id="bellDot" hidden></i></button>
           <button class="ib" id="setBtn" aria-label="${L('الإعدادات', 'Settings')}">${icon('gear')}</button>
           <button class="coach-btn" id="coachBtn" aria-pressed="false">${icon('spark')}<span>${L('المدرب', 'Coach')}</span></button>
@@ -145,7 +147,7 @@
     $('searchBtn').onclick = palette; $('setBtn').onclick = settings; $('avatarBtn').onclick = settings; $('bellBtn').onclick = notifications;
     $('themeBtn').onclick = () => setLook(document.documentElement.dataset.look === 'light' ? 'dark' : 'light');
     $('langBtn').onclick = () => setLang(lang() === 'ar' ? 'en' : 'ar');
-    $('coachBtn').onclick = () => Coach.toggle();
+    $('coachBtn').onclick = () => Coach.toggle(); $('xpChip').onclick = () => App.go('performance');
     Coach.mountFloat($('coachFloat'));
     Coach.mountDrawer($('drawer'));
     refreshShell();
@@ -157,6 +159,7 @@
     document.getElementById('bellDot').hidden = !(Store.s.notes.some(n => !n.read) || due > 0);
     const dot = document.getElementById('syncDot'); dot.classList.toggle('on', !!(Store.db && Store.synced));
     av.title = Store.db ? (Store.synced ? L('متزامن مع حسابك', 'Synced to your account') : L('جارٍ الحفظ…', 'Saving…')) : L('محفوظ على هذا الجهاز', 'Saved on this device');
+    window.FX && FX.chip();
     document.getElementById('themeBtn').innerHTML = icon(document.documentElement.dataset.look === 'light' ? 'moon' : 'sun');
   }
   App.refreshShell = refreshShell;
@@ -226,6 +229,7 @@
       <div class="set"><div>${L('الحركة في الواجهة', 'Interface motion')}</div>${seg('motion', [['on', L('عادية', 'On')], ['off', L('مخفضة', 'Reduced')]])}</div>
       <h3 style="margin:22px 0 10px">${L('المحرك والمدرب', 'Engine & coach')}</h3>
       ${sw('engine', 'Stockfish', L('تحليل وتقييم على جهازك', 'Analysis and evaluation on your device'))}
+      ${sw('sounds', L('🔊 أصوات النقلات والاحتفالات', '🔊 Move and celebration sounds'), L('أصوات خفيفة للنقل والأخذ والنجاح', 'Soft sounds for moves, captures and wins'))}
       ${sw('coachFloat', L('المدرب على جنب الشاشة', 'Coach on the side of the screen'), L('يوسف يظهر في الركن ويعلّق على نقلاتك', 'Youssef appears in the corner and reacts to your moves'))}
       <div class="set"><div>${L('صوت المدرب', 'Coach voice')}<small>${App.cap.tts ? L('عند الضغط على «استمع»', 'When you press "Listen"') : L('متاح داخل Claude', 'Available inside Claude')}</small></div><select class="input" id="sVoice" style="width:auto">${[['buttery', L('دافئ', 'Warm')], ['airy', L('خفيف', 'Airy')], ['glassy', L('واضح', 'Clear')], ['rounded', L('عميق', 'Deep')]].map(([v, t]) => `<option value="${v}" ${s.voice === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <h3 style="margin:22px 0 6px">${L('المدرب خارج Claude (Gemini مجاني)', 'Coach outside Claude (free Gemini)')}</h3>

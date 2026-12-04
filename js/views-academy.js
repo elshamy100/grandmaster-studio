@@ -37,7 +37,7 @@
         <div class="body"><div><h3>${esc(D.name(o))}</h3><div class="en">${esc(o.en)}</div></div>
           ${size === 'feat' ? `<p class="sum">${App.rich(D.f(o, 'summary'))}</p>` : ''}
           <div class="meta"><span class="tag num">${esc(o.eco)}</span><span class="tag">${T2(D.SIDE[o.side])}</span><span class="tag">${T2(D.STYLE[o.style])}</span><span class="tag">${App.diff(o.level)} ${T2(D.LEVEL[o.level])}</span>${Store.inRep(o.id) ? `<span class="tag acc">${icon('crown')} ${L('ذخيرتي', 'Repertoire')}</span>` : ''}</div>
-          <div style="display:flex;justify-content:space-between;align-items:baseline" class="sm muted"><span>${L(`${o.lines.length} تفريعات`, `${o.lines.length} lines`)} · ${L(`${st.mastered} متقنة`, `${st.mastered} mastered`)}</span><span class="pct" style="color:var(--ink)">${pct(st.mastery)}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline" class="sm muted"><span>${L(`${o.lines.length} تفريعات`, `${o.lines.length} lines`)} · ${L(`${st.mastered} متقنة`, `${st.mastered} mastered`)}${(n => n ? ` · ✅ ${n}` : '')(Store.lines(o).filter(l => FX.path(o.id, l.id).x).length)}</span><span class="pct" style="color:var(--ink)">${pct(st.mastery)}</span></div>
           <div class="bar"><i style="width:${st.mastery * 100}%"></i></div>
           <div class="foot"><span class="btn s ${size === 'feat' ? 'pri' : ''}" data-start="${o.id}">${icon('play')} ${st.studied ? L('تابع', 'Continue') : L('ابدأ التعلّم', 'Start Learning')}</span></div>
         </div></a>`; };
@@ -79,7 +79,7 @@
     el.innerHTML = `
     <div class="head"><div><a href="#academy" class="xs muted" style="text-decoration:none">${L('الأكاديمية', 'Academy')} ›</a><h1 style="margin-top:4px">${esc(D.name(o))} <span class="muted" style="font-size:.5em;font-weight:500">${esc(D.other(o))}</span></h1>
       <div class="tags" style="margin-top:10px"><span class="tag num">${esc(o.eco)}</span><span class="tag">${T2(D.CAT[o.cat])}</span><span class="tag">${T2(D.SIDE[o.side])}</span><span class="tag">${T2(D.STYLE[o.style])}</span><span class="tag">${App.diff(o.level)} ${T2(D.LEVEL[o.level])}</span><span class="tag acc">${L('إتقانك', 'Mastery')} ${pct(st.mastery)}</span></div></div>
-      <div class="acts"><button class="btn s" id="rep">${icon('crown')} <span>${Store.inRep(o.id) ? L('في ذخيرتي', 'In repertoire') : L('أضف إلى ذخيرتي', 'Add to repertoire')}</span></button><a class="btn s" href="#explorer-${o.id}">${icon('tree')} ${L('استوديو التفريعات', 'Variation Studio')}</a><button class="btn s pri" id="train">${icon('play')} ${L('درّبني', 'Train me')}</button></div></div>
+      <div class="acts"><button class="btn s" id="rep">${icon('crown')} <span>${Store.inRep(o.id) ? L('في ذخيرتي', 'In repertoire') : L('أضف إلى ذخيرتي', 'Add to repertoire')}</span></button><a class="btn s" href="#explorer-${o.id}">${icon('tree')} ${L('استوديو التفريعات', 'Variation Studio')}</a><button class="btn s" id="les">🎧 ${L('درس يوسف', 'Lesson')}</button><button class="btn s pri" id="train">${icon('play')} ${L('درّبني', 'Train me')}</button></div></div>
     <div class="studio">
       <aside class="pane t"><div class="panel"><div class="sect-h" style="margin-bottom:10px"><h3>${L('شجرة التفريعات', 'Variation tree')}</h3></div>${legend()}<div class="tree" id="wTree" style="margin-top:12px"></div></div></aside>
       <div class="center"><div class="board-col"><div id="wEv"></div><div class="grow bsize" id="wB"></div></div>
@@ -135,7 +135,7 @@
       if (n) { const L2 = mv.length; const k = { first: 0, prev: Math.max(0, path.length - 1), next: Math.min(L2, path.length + 1), last: L2 }[n.dataset.n]; path = mv.slice(0, k); show(); }
       const i = e.target.closest('[data-i]'); if (i) { path = mv.slice(0, +i.dataset.i + 1); show(); } });
     $('#rep').onclick = e => { if (Store.inRep(o.id)) { Store.s.repertoire = Store.s.repertoire.filter(x => x !== o.id); Store.save(); } else Store.addRep(o.id); e.currentTarget.querySelector('span').textContent = Store.inRep(o.id) ? L('في ذخيرتي', 'In repertoire') : L('أضف إلى ذخيرتي', 'Add to repertoire'); };
-    $('#train').onclick = () => startTrain(o);
+    $('#train').onclick = () => startTrain(o); $('#les').onclick = () => App.lesson(o.id, line.id, { onDone: () => { App.pending = { o: o.id, l: line.id, mode: 'guided' }; App.go('arena'); } });
     const key = e => { if (e.target.matches('input,textarea,select') || sandbox) return; const mv = line.moves.split(' '); const fwd = App.lang() === 'ar' ? 'ArrowLeft' : 'ArrowRight', bwd = App.lang() === 'ar' ? 'ArrowRight' : 'ArrowLeft';
       if (e.key === fwd && path.length < mv.length) { path = mv.slice(0, path.length + 1); show(); } if (e.key === bwd && path.length) { path = mv.slice(0, path.length - 1); show(); } };
     addEventListener('keydown', key); path = line.moves.split(' ').slice(0, 6); show(false);

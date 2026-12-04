@@ -12,12 +12,13 @@
     let g, ply, waiting, t0, marks, errAt, hint, res, done, timers = [], analyzed = false;
     el.innerHTML = `
     <div class="head"><div><div class="kicker" id="aKick"></div><h1 id="aTitle"></h1><p class="lead" id="aSub"></p></div>
-      <div class="acts"><div class="seg" id="aMode">${Object.entries(MODES).map(([k, m]) => `<button data-m="${k}" aria-pressed="${k === mode}">${icon(m[2])}${L(m[0], m[1])}</button>`).join('')}</div></div></div>
+      <div class="acts"><button class="btn s" id="aLesson">🎧 ${L('درس يوسف', 'Lesson')}</button><div class="seg" id="aMode">${Object.entries(MODES).map(([k, m]) => `<button data-m="${k}" aria-pressed="${k === mode}">${icon(m[2])}${L(m[0], m[1])}</button>`).join('')}</div></div></div>
     <div class="arena">
       <div><div class="board-col"><div id="aEv"></div><div class="grow bsize" id="aB"></div></div></div>
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="panel"><div class="opp"><span class="av" id="aAv"></span><div><b id="aOppN"></b><div class="xs muted" id="aOppS"></div></div><span class="mode-pill" id="aPill" style="margin-inline-start:auto"></span></div>
-          <div style="display:flex;justify-content:space-between;margin:14px 0 6px" class="sm"><span class="muted">${L('التقدم في الخط', 'Line progress')}</span><b class="num" id="aProg"></b></div><div class="bar"><i id="aBar" style="width:0"></i></div></div>
+          <div style="display:flex;justify-content:space-between;margin:14px 0 6px" class="sm"><span class="muted">${L('التقدم في الخط', 'Line progress')}</span><b class="num" id="aProg"></b></div><div class="bar"><i id="aBar" style="width:0"></i></div><div class="pathbar" id="aPath"></div></div>
+        <div class="les-invite" id="aLes" hidden></div>
         <div class="fb info" id="aFb" aria-live="polite"></div>
         <div class="acts4"><button class="btn" id="bHint">${icon('bulb')}${L('تلميح', 'Hint')}</button><button class="btn" id="bExp">${icon('spark')}${L('اشرح', 'Explain')}</button><button class="btn" id="bRe">${icon('undo')}${L('أعد', 'Restart')}</button><button class="btn" id="bAn">${icon('cpu')}${L('حلّل', 'Analyze')}</button></div>
         <div class="tags"><button class="btn s" id="bShow" hidden>${icon('eye')} ${L('أظهر النقلة', 'Show the move')}</button><button class="btn s" id="bPeek" hidden>${icon('eye')} ${L('اختلس النظر', 'Peek')}</button></div>
@@ -48,12 +49,27 @@
       $('#aOppN').textContent = mode === 'guided' ? L('الأستاذ يوجّهك', 'The Grandmaster guides you') : mode === 'opponent' ? L('خصم الأكاديمية', 'Academy opponent') : L('ذاكرتك', 'Your memory');
       $('#aOppS').textContent = L(MODES[mode][3], MODES[mode][4]);
       $('#bHint').hidden = mode === 'guided'; $('#bPeek').hidden = mode !== 'blind'; $('#aLine').disabled = mode === 'opponent'; if (ev) ev.style.visibility = mode === 'blind' ? 'hidden' : '';
-      $('#aOp').value = op.id; $('#aLine').innerHTML = Store.lines(op).map(l => `<option value="${l.id}" ${l === line ? 'selected' : ''}>${esc(D.ln(op, l))}${l.kind === 'trap' ? ' ⚑' : ''}</option>`).join('');
-      moves(); prog(); fb('info', mode === 'guided' ? L('تابع السهم والفكرة، ثم العب النقلة.', 'Follow the arrow and the idea, then play the move.') : L('ابدأ. العب نقلات ذخيرتك.', 'Begin. Play your repertoire moves.')); evalNow(); advance();
+      $('#aOp').value = op.id; $('#aLine').innerHTML = Store.lines(op).map(l => `<option value="${l.id}" ${l === line ? 'selected' : ''}>${esc(D.ln(op, l))}${l.kind === 'trap' ? ' ⚑' : ''} ${FX.badge(op.id, l.id)}</option>`).join('');
+      moves(); prog(); pathbar(); fb('info', mode === 'guided' ? L('تابع السهم والفكرة، ثم العب النقلة.', 'Follow the arrow and the idea, then play the move.') : L('ابدأ. العب نقلات ذخيرتك.', 'Begin. Play your repertoire moves.'));
+      const inv = $('#aLes'); inv.hidden = !(mode === 'guided' && !App.lessonSeen(op.id, line.id));
+      if (!inv.hidden) { inv.innerHTML = `<div class="ls-mini">${CoachFace()}</div><div><b>🎧 ${L('أول مرة مع التفريعة دي؟', 'First time with this line?')}</b><div class="sm muted">${L('خلّي يوسف يشرحهالك بصوته الأول، والقطع بتتحرك مع كلامه.', 'Let Youssef explain it first, with the pieces moving as he talks.')}</div>
+        <div class="tags" style="margin-top:8px"><button class="btn s pri" id="fLes">🎧 ${L('اسمع الدرس', 'Hear the lesson')}</button><button class="btn s ghost" id="fSkip">${L('لأ، يلا نلعب', 'Skip')}</button></div></div>`;
+        $('#fLes').onclick = () => openLesson(); $('#fSkip').onclick = () => { inv.hidden = true; }; }
+      evalNow(); advance();
     }
     function prog() { const tot = (mode === 'opponent' ? (cand()[0] || line) : line).moves.split(' ').length; $('#aProg').textContent = `${Math.min(ply, tot)} / ${tot}`; $('#aBar').style.width = Math.min(100, ply / tot * 100) + '%'; }
+    function pathbar() { const p = FX.path(op.id, line.id); const nx = FX.nextStep(op.id, line.id);
+      $('#aPath').innerHTML = FX.STEPS.map(([k, m, t, e]) => `<button class="pstep ${p[k] ? 'done' : ''} ${nx && nx[0] === k ? 'next' : ''} ${mode === m ? 'cur' : ''}" data-step="${m}" title="${App.T2(t)}"><span class="pe">${p[k] ? e : (nx && nx[0] === k ? '▶' : '·')}</span><span class="pt">${App.T2(t)}</span></button>`).join(''); }
+    function openLesson() { App.lesson(op.id, line.id, { onDone: () => { mode = 'guided'; start(); } }); }
+    function openExam() { App.exam(op.id, line.id, { onDone: (go, pass) => { if (go === 'recall') { mode = 'recall'; start(); } else if (go === 'next') afterStep(); } }); }
+    function afterStep() { const nx = FX.nextStep(op.id, line.id); if (nx && nx[0] === 'x') return openExam(); if (nx) { mode = nx[1]; start(); return; } nextLine(); }
+    function nextLine() { const ls = Store.lines(op); const nl = ls.find(l => l !== line && !FX.path(op.id, l.id).x);
+      if (nl) { line = nl; mode = 'guided'; start(); Coach.say(L(`👉 يلا على التفريعة اللي بعدها: «${D.ln(op, nl)}».`, `👉 On to the next line: "${D.ln(op, nl)}".`), 'good'); return; }
+      const fresh = A.openings.filter(o => !Store.opStats(o).studied).sort((a, b) => a.level - b.level)[0];
+      FX.burst(['🏆', '👑', '🎉'], 36); Coach.say(L(`🏆 خلّصت كل تفريعات ${D.name(op)}! ${fresh ? `اقتراحي الجاي: ${D.name(fresh)}.` : ''}`, `🏆 You finished every line of the ${D.name(op)}! ${fresh ? `Next I suggest: ${D.name(fresh)}.` : ''}`), 'good');
+      if (fresh) { op = fresh; line = Store.lines(op)[0]; mode = 'guided'; start(); } }
     function moves() { $('#aMoves').innerHTML = App.moveList(g.history(), g.history().length - 1, marks) || `<span class="xs muted" style="grid-column:1/-1">${L('لم تُلعب نقلات بعد.', 'No moves yet.')}</span>`; }
-    function evalNow(force) { if (!ev || mode === 'blind') return; if (!force && !canReveal()) return; const fen = g.fen(); Engine.analyse(fen, { depth: 11 }).then(r => { if (live() && g.fen() === fen && r.lines[0]) { App.setEval(ev, Engine.white(fen, r.lines[0])); if (force) { const u = r.best; b.arrows([{ from: u.slice(0, 2), to: u.slice(2, 4), color: 'ok', op: .7 }]); fb('info', `${L('المحرك', 'Engine')}: <b class="num">${Engine.fmt(Engine.white(fen, r.lines[0]))}</b> · ${L('الأفضل', 'best')} ${san(App.uciToSan(fen, [u], 1)[0] || '')}`); } } }).catch(() => {}); }
+    function evalNow(force) { if (!ev || mode === 'blind') return; if (!force && !canReveal()) return; const fen = g.fen(); Engine.analyse(fen, { depth: 11 }).then(r => { if (live() && g.fen() === fen && r.lines[0]) { App.setEval(ev, Engine.white(fen, r.lines[0])); if (force) { const u = r.best; b.arrows([{ from: u.slice(0, 2), to: u.slice(2, 4), color: 'ok', op: .7 }]); if (force !== 'quiet') fb('info', `${L('المحرك', 'Engine')}: <b class="num">${Engine.fmt(Engine.white(fen, r.lines[0]))}</b> · ${L('الأفضل', 'best')} ${san(App.uciToSan(fen, [u], 1)[0] || '')}`); } } }).catch(() => {}); }
     function advance() {
       const c = cand(); prog(); if (!c.length || (mode !== 'opponent' && ply >= line.moves.split(' ').length)) return finish();
       if (mode === 'opponent' && !c.includes(line)) line = c[Math.floor(Math.random() * c.length)];
@@ -69,29 +85,37 @@
     function attempt(mv) {
       if (!waiting || done) return; const m = g.move(mv); if (!m) return; g.undo(); const exp = expected(); const ms = Date.now() - t0;
       if (exp.includes(m.san)) { g.move(m.san); waiting = false; const clean = !errAt[ply] && hint < 2;
-        shared(m.san).forEach(l => Store.grade(op.id, l.id, ply, clean, ms)); if (mode === 'opponent') { const lc = shared(m.san); if (!lc.includes(line)) line = lc[0]; }
-        Store.log({ k: 'mv', o: op.id, l: line.id, p: ply, ok: clean ? 1 : 0, ms, m: mode }); res.n++; if (clean) { res.ok++; res.ms += ms; } marks[ply] = clean ? 'ok' : 'x';
+        if (mode !== 'guided') shared(m.san).forEach(l => Store.grade(op.id, l.id, ply, clean, ms)); if (mode === 'opponent') { const lc = shared(m.san); if (!lc.includes(line)) line = lc[0]; }
+        Store.log(mode === 'guided' ? { k: 'gd', o: op.id, l: line.id, p: ply } : { k: 'mv', o: op.id, l: line.id, p: ply, ok: clean ? 1 : 0, ms, m: mode }); res.n++; if (clean) { res.ok++; res.ms += ms; } marks[ply] = clean ? 'ok' : 'x';
+        if (mode !== 'guided') { FX.hit(clean, $('#aB')); if (clean) FX.xp(mode === 'blind' ? 8 : 5, $('#aB')); } FX.sound('good');
         b.position(g.fen(), App.posMarks(g, m)); b.flash(m.to, 'good'); b.mark({ target: [], hint: [] }); b.arrows([]);
         fb('ok', `${san(m.san)} ${clean ? L('صحيحة', 'correct') : L('صحيحة بعد محاولة', 'correct after a retry')}${mode !== 'guided' ? ` · ${secs(ms)}` : ''}<br><span class="muted">${App.rich(D.note(op, line, ply) || App.describe(m, g))}</span>`);
         ply++; moves(); Store.save(); evalNow(); Coach.react(clean ? 'ok' : 'retry'); advance(); return; }
-      if (!errAt[ply]) { errAt[ply] = 1; res.n++; shared(exp[0]).forEach(l => Store.grade(op.id, l.id, ply, false, ms)); Store.log({ k: 'mv', o: op.id, l: line.id, p: ply, ok: 0, ms, m: mode, pl: m.san }); Store.save(); } else errAt[ply]++;
+      if (!errAt[ply]) { errAt[ply] = 1; res.n++; if (mode !== 'guided') { shared(exp[0]).forEach(l => Store.grade(op.id, l.id, ply, false, ms)); Store.log({ k: 'mv', o: op.id, l: line.id, p: ply, ok: 0, ms, m: mode, pl: m.san }); } Store.save(); } else errAt[ply]++;
+      FX.sound('bad'); if (mode !== 'guided') FX.hit(false, $('#aB'));
       b.flash(m.to, 'bad'); b.flash(m.from, 'bad'); $('#bShow').hidden = false; Coach.react('bad', { n: errAt[ply] });
       fb('bad', `${san(m.san)} ${L('ليست نقلة ذخيرتك.', 'is not your repertoire move.')} ${errAt[ply] >= 2 ? L('استخدم التلميح أو أظهر النقلة.', 'Use a hint or show the move.') : L('فكّر في خطة الافتتاحية وحاول مجددًا.', 'Think about the plan and try again.')}`);
     }
     function finish() {
       done = true; waiting = false; b.mark({ target: [], hint: [] }); ctx(); const st = Store.lineStats(op, line); const acc = res.n ? res.ok / res.n : 1;
       if (st.status === 'mastered' && !Store.s.ach['m-' + op.id + line.id]) { Store.s.ach['m-' + op.id + line.id] = Date.now(); Store.notify(L(`أتقنت «${line.name}».`, `You mastered "${D.ln(op, line)}".`)); b.banner(L('تفريعة متقنة', 'Line mastered'), 'win'); }
-      Store.save(); const q = queue().filter(x => !(x.o === op.id && x.l === line.id)); const nd = Math.min(...Store.userPlies(op, line).map(p => (Store.s.srs[Store.key(op.id, line.id, p)] || {}).d || Infinity));
+      const stepK = { guided: 'g', recall: 'r', opponent: 'o', blind: 'b' }[mode]; const earned = stepK && (stepK === 'g' || (stepK === 'r' ? acc >= .99 : acc >= .8)) && FX.mark(op.id, line.id, stepK);
+      if (earned) { FX.sound('win'); FX.burst(stepK === 'b' ? ['👑', '✨', '🎉'] : ['⭐', '✨', '🎉'], 30); FX.xp(stepK === 'b' ? 60 : 30); } else if (acc >= .99 && mode !== 'guided') { FX.sound('win'); FX.burst(['🎉', '✨'], 18); }
+      const nx = FX.nextStep(op.id, line.id); const nxt = nx ? (nx[0] === 'x' ? `📝 ${L('ادخل الامتحان', 'Take the exam')}` : `${nx[3]} ${L('الخطوة الجاية', 'Next step')}: ${App.T2(nx[2])}`) : `👉 ${L('التفريعة اللي بعدها', 'Next line')}`;
+      const why = !earned && stepK && stepK !== 'g' && !FX.path(op.id, line.id)[stepK] ? (stepK === 'r' ? L('عشان تاخد النجمة لازم تلعبها كلها من غير غلط.', 'To earn the star, play it all with no mistakes.') : L('عشان تاخد النجمة محتاج دقة 80% أو أكتر.', 'To earn the star you need 80%+ accuracy.')) : '';
+      setTimeout(() => Coach.say(earned ? L(`${stepK === 'b' ? '👑' : '⭐'} برافو! خدت نجمة «${App.T2(FX.STEPS.find(x => x[0] === stepK)[2])}». ${nx ? 'الخطوة الجاية: ' + App.T2(nx[2]) + '.' : ''}`, `${stepK === 'b' ? '👑' : '⭐'} Bravo! You earned the "${App.T2(FX.STEPS.find(x => x[0] === stepK)[2])}" star. ${nx ? 'Next: ' + App.T2(nx[2]) + '.' : ''}`) : why ? '💡 ' + why : L('👍 خلصنا الخط.', '👍 Line done.'), earned ? 'good' : ''), 700);
+      Store.save(); pathbar(); const q = queue().filter(x => !(x.o === op.id && x.l === line.id)); const nd = Math.min(...Store.userPlies(op, line).map(p => (Store.s.srs[Store.key(op.id, line.id, p)] || {}).d || Infinity));
       fb(acc >= .99 ? 'ok' : 'info', `<b>${L('انتهى الخط', 'Line complete')}: ${App.rich(D.ln(op, line))}</b><br>${L('الدقة', 'Accuracy')} ${pct(acc)} · ${L('متوسط الزمن', 'avg time')} ${secs(res.ok ? res.ms / res.ok : null)}<br><span class="muted">${L('إتقان الخط', 'Line mastery')} ${pct(st.mastery)}${isFinite(nd) ? ` · ${L('المراجعة القادمة', 'next review')} ${App.fmtDate(nd)}` : ''}</span>
-        <div class="tags" style="margin-top:10px"><button class="btn s" id="fA">${icon('undo')} ${L('أعد', 'Again')}</button>${q.length ? `<button class="btn s pri" id="fN">${icon('play')} ${L('التالي', 'Next')}: ${App.rich(D.ln(Store.op(q[0].o), Store.line(q[0].o, q[0].l)))}</button>` : ''}${mode === 'guided' ? `<button class="btn s" id="fR">${L('من الذاكرة', 'From memory')}</button>` : ''}</div>`);
-      $('#fA').onclick = start; const n = $('#fN'); if (n) n.onclick = () => { op = Store.op(q[0].o); line = Store.line(op, q[0].l); if (mode !== 'opponent') mode = q[0].mode; start(); }; const r = $('#fR'); if (r) r.onclick = () => { mode = 'recall'; start(); };
-      prog(); evalNow(true); Coach.react('done', { acc });
+        ${why ? `<br><span class="sm">💡 ${why}</span>` : ''}<div class="tags" style="margin-top:10px"><button class="btn s pri" id="fStep">${nxt}</button><button class="btn s" id="fA">${icon('undo')} ${L('أعد', 'Again')}</button>${q.length && nx ? `<button class="btn s" id="fN">${icon('play')} ${L('التالي', 'Next')}: ${App.rich(D.ln(Store.op(q[0].o), Store.line(q[0].o, q[0].l)))}</button>` : ''}</div>`);
+      $('#fStep').onclick = afterStep; $('#fA').onclick = start; const n = $('#fN'); if (n) n.onclick = () => { op = Store.op(q[0].o); line = Store.line(op, q[0].l); if (mode !== 'opponent') mode = q[0].mode; start(); }; const r = $('#fR'); if (r) r.onclick = () => { mode = 'recall'; start(); };
+      prog(); evalNow('quiet');
     }
     $('#bHint').onclick = () => { if (!waiting) return; const m = probe(expected()[0]); hint = Math.max(hint, 1); b.mark({ hint: [m.from] }); if (mode === 'blind') { b.peek(true); timers.push(setTimeout(() => b.peek(false), 900)); }
       fb('info', L(`حرّك ${ChessUI.NAMES.ar[m.piece]} من المربع المضيء.`, `Move the ${ChessUI.NAMES.en[m.piece]} on the highlighted square.`)); };
     $('#bShow').onclick = () => { if (!waiting || !errAt[ply]) return; const e = expected()[0]; const m = probe(e); hint = 2; b.arrows([{ from: m.from, to: m.to, color: 'gold' }]); b.mark({ target: [m.to] }); fb('info', `${L('النقلة النظرية', 'The theory move')}: ${san(e)}. ${L('العبها الآن لتثبيتها.', 'Play it now to lock it in.')}`); };
     $('#bPeek').onclick = () => { b.peek(true); hint = Math.max(hint, 1); timers.push(setTimeout(() => b.peek(false), 1500)); };
-    $('#bRe').onclick = start;
+    $('#bRe').onclick = start; $('#aLesson').onclick = openLesson;
+    $('#aPath').onclick = e => { const x = e.target.closest('[data-step]'); if (!x) return; if (x.dataset.step === 'exam') return openExam(); mode = x.dataset.step; start(); };
     $('#bAn').onclick = () => { if (!canReveal()) { fb('info', L('حاول النقلة أولًا؛ التحليل يُفتح بعد محاولتك.', 'Try the move first; analysis unlocks after your attempt.')); return; } evalNow(true); };
     $('#bExp').onclick = () => { const h = g.history(); const last = h[h.length - 1];
       Coach.open(waiting && !canReveal() ? L('اشرح لي الموقف الحالي وما الذي يجب أن أفكر فيه، من غير ما تقول النقلة.', 'Explain the current position and what I should think about, without revealing the move.') : last ? L(`اشرح النقلة ${last} وفكرتها في هذه التفريعة.`, `Explain ${last} and its idea in this line.`) : L('اشرح فكرة هذه التفريعة.', 'Explain the idea of this line.'), { mode: 'hint' }); };
@@ -151,10 +175,10 @@
         step = 1; fb('ok', `${san(m.san)} ${L('قوية. انتظر رد الخصم…', 'is strong. Wait for the reply…')}`);
         timers.push(setTimeout(() => { let r; if (pz.sol) r = g.move(pz.sol[m.san].r); else { const rs = g.moves({ verbose: true }); r = g.move(rs[Math.floor(Math.random() * rs.length)].san); }
           b.position(g.fen(), App.posMarks(g, r)); fb('info', `${L('الخصم لعب', 'Opponent played')} ${san(r.san)}. ${L('أكمل.', 'Finish it.')}`); App.setCtx({ fen: g.fen(), moves: g.history(), label: D.pz(pz, 'theme'), expected: accepted()[0] }); }, 650)); return; }
-      g.undo(); b.flash(m.to, 'bad'); if (!failed) { failed = true; record(false); } Coach.react('pzbad');
+      g.undo(); b.flash(m.to, 'bad'); if (!failed) { failed = true; record(false); } FX.sound('bad'); Coach.react('pzbad');
       fb('bad', `${san(m.san)} ${pz.def ? L('لا توقف التهديد.', 'does not stop the threat.') : L('لا تحقق الهدف. ما القطعة غير المحمية؟', 'does not achieve the goal. Which piece is loose?')}`);
     }
-    function solved() { done = true; if (!failed) record(true); Coach.react('pzok'); b.banner(g.in_checkmate() ? L('كش مات', 'Checkmate') : L('أحسنت', 'Well done'), 'win');
+    function solved() { done = true; if (!failed) { record(true); FX.xp(20); FX.burst(['🎯', '💥', '⭐'], 22); } FX.sound('win'); Coach.react('pzok'); b.banner(g.in_checkmate() ? L('كش مات', 'Checkmate') : L('أحسنت', 'Well done'), 'win');
       fb('ok', `<b>${failed ? L('حُلّ بعد محاولة', 'Solved after a retry') : L('حل نظيف', 'Clean solve')}</b> · ${((Date.now() - t0) / 1000).toFixed(1)}${L(' ث', 's')}<br><span class="muted">${App.rich(D.pz(pz, 'explain'))}</span>`); }
     $('#tHint').onclick = () => { if (done) return; const s = accepted()[0]; if (!s) return; const m = g.move(s); g.undo(); b.mark({ hint: [m.from] }); fb('info', L(`القطعة المفتاحية: ${ChessUI.NAMES.ar[m.piece]} على المربع المضيء.`, `Key piece: the ${ChessUI.NAMES.en[m.piece]} on the highlighted square.`)); };
     $('#tSol').onclick = () => { if (done) return; const s = accepted()[0]; const m = g.move(s); g.undo(); if (!failed) { failed = true; record(false); } b.arrows([{ from: m.from, to: m.to, color: 'gold' }]); fb('info', `${L('الحل', 'Solution')}: ${san(s)}. ${App.rich(D.pz(pz, 'explain'))}`); };

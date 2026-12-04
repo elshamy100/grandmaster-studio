@@ -5,8 +5,8 @@
   const DAY = 864e5;
   const defaults = () => ({
     v: 1, updated: 0,
-    settings: { look: 'dark', lang: 'ar', board: 'walnut', pieces: 'wood', speed: 'normal', view3d: false, lite: null, rail: false, coords: true, motion: 'on', engine: true, goal: 20, name: '', voice: 'buttery', dests: true, coachFloat: true },
-    repertoire: [], games: [], srs: {}, puzzles: {}, notes: [], lastOpening: null, lastLine: null, ach: {}
+    settings: { look: 'dark', lang: 'ar', board: 'walnut', pieces: 'wood', speed: 'normal', view3d: false, lite: null, rail: false, coords: true, motion: 'on', engine: true, goal: 20, name: '', voice: 'buttery', dests: true, coachFloat: true, sounds: true, lessonSound: true, lessonRate: 1 },
+    repertoire: [], games: [], srs: {}, puzzles: {}, notes: [], lastOpening: null, lastLine: null, ach: {}, xp: 0, path: {}, bestCombo: 0
   });
   const S = {
     s: defaults(), ev: [], db: null, uid: null, synced: false, subs: new Set(), _t: null, _busy: false, _again: false,

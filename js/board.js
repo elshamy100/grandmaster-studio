@@ -117,6 +117,7 @@
         if (!animate) { el.style.transition = 'none'; requestAnimationFrame(() => el.style.transition = ''); }
         this.place(el, s); next[s] = el;
       }
+      if (animate && need.length && window.FX) FX.sound(Object.keys(O).length > 0 && Object.keys(N).length < Object.keys(this.pcs).length ? 'capture' : 'move');
       for (const os in O) { const el = O[os]; if (animate) { el.classList.add('gone'); setTimeout(() => el.remove(), 260); } else el.remove(); }
       this.pcs = next; this.clearSel(); this.applyMarks();
     }

@@ -103,15 +103,15 @@
   const F = { el: null, t: null, typer: null, last: 0, greeted: false };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const LINES = {
-    ok: [['برافو! دي النقلة النظرية بالظبط.', 'Spot on. That is the theory move.'], ['ممتاز، إيدك بدأت تحفظ الخط.', 'Great, the line is sinking in.'], ['كده صح، كمّل على نفس التركيز.', 'Correct. Keep that focus.'], ['حلو جدًا، دي نقلة لاعب فاهم.', 'Very nice, that is a move with understanding.']],
-    retry: [['جت بعد محاولة، والمرة الجاية هتيجي من أول مرة.', 'Got it on the retry; next time it will be first try.'], ['تمام، المهم إنك فهمت ليه.', 'Good, what matters is you know why.']],
-    bad: [['مش دي. فكّر الأول: إيه خطة الافتتاحية هنا؟', 'Not that one. First think: what is the plan here?'], ['قربت، بس فيه نقلة أدق. بص على المركز.', 'Close, but there is a more precise move. Look at the centre.'], ['ولا يهمك، الغلط هنا هو اللي بيثبّت المعلومة.', 'No worries, mistakes here are what make it stick.'], ['خد نفس وبص على القطع اللي لسه ما اتطورتش.', 'Breathe, and look at the pieces still undeveloped.']],
-    bad2: [['محتاج مساعدة؟ دوس «تلميح» أو اسألني.', 'Need help? Press Hint or ask me.']],
-    done: [['خلصنا الخط! دقتك {acc}. يلا على اللي بعده.', 'Line done! Accuracy {acc}. On to the next.']],
-    doneTop: [['خط كامل من غير ولا غلطة. مستوى عالي!', 'A whole line without a single slip. Top level!']],
-    pzok: [['حل نظيف! عينك بقت بتشوف التكتيك.', 'Clean solve! You are spotting tactics now.'], ['أحسنت، دي بالظبط الضربة.', 'Well done, that is exactly the blow.']],
-    pzbad: [['مش دي. ابدأ بالكش، بعدين الأخذ، بعدين التهديد.', 'Not that. Checks first, then captures, then threats.'], ['دوّر على القطعة اللي مش محمية.', 'Look for the piece that is not defended.']],
-    hello: [['أهلًا! أنا يوسف مدربك. لو احتجت أي حاجة دوس عليّا.', 'Hi! I am Youssef, your coach. Tap me any time.']]
+    ok: [['👏 برافو! دي النقلة النظرية بالظبط.', '👏 Spot on. That is the theory move.'], ['💪 ممتاز، إيدك بدأت تحفظ الخط.', '💪 Great, the line is sinking in.'], ['✅ كده صح، كمّل على نفس التركيز.', '✅ Correct. Keep that focus.'], ['😎 حلو جدًا، دي نقلة لاعب فاهم.', '😎 Very nice, that is a move with understanding.']],
+    retry: [['🙂 جت بعد محاولة، والمرة الجاية هتيجي من أول مرة.', 'Got it on the retry; next time it will be first try.'], ['👍 تمام، المهم إنك فهمت ليه.', 'Good, what matters is you know why.']],
+    bad: [['🤔 مش دي. فكّر الأول: إيه خطة الافتتاحية هنا؟', 'Not that one. First think: what is the plan here?'], ['👀 قربت، بس فيه نقلة أدق. بص على المركز.', 'Close, but there is a more precise move. Look at the centre.'], ['😌 ولا يهمك، الغلط هنا هو اللي بيثبّت المعلومة.', 'No worries, mistakes here are what make it stick.'], ['🧘 خد نفس وبص على القطع اللي لسه ما اتطورتش.', 'Breathe, and look at the pieces still undeveloped.']],
+    bad2: [['💡 محتاج مساعدة؟ دوس «تلميح» أو اسألني.', 'Need help? Press Hint or ask me.']],
+    done: [['🏁 خلصنا الخط! دقتك {acc}. يلا على اللي بعده.', 'Line done! Accuracy {acc}. On to the next.']],
+    doneTop: [['🏆 خط كامل من غير ولا غلطة. مستوى عالي!', 'A whole line without a single slip. Top level!']],
+    pzok: [['🎯 حل نظيف! عينك بقت بتشوف التكتيك.', 'Clean solve! You are spotting tactics now.'], ['💥 أحسنت، دي بالظبط الضربة.', 'Well done, that is exactly the blow.']],
+    pzbad: [['🤔 مش دي. ابدأ بالكش، بعدين الأخذ، بعدين التهديد.', 'Not that. Checks first, then captures, then threats.'], ['🔎 دوّر على القطعة اللي مش محمية.', 'Look for the piece that is not defended.']],
+    hello: [['👋 أهلًا! أنا يوسف مدربك. لو احتجت أي حاجة دوس عليّا.', '👋 Hi! I am Youssef, your coach. Tap me any time.']]
   };
   function mountFloat(el) {
     F.el = el; F.greeted = false;
