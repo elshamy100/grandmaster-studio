@@ -5,6 +5,30 @@
   const sigil = (s = 40) => `<svg class="sigil" viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#121a27" stroke="rgba(201,169,110,.55)"/><circle cx="24" cy="24" r="15" fill="none" stroke="rgba(143,169,196,.35)" stroke-dasharray="2 3"/><g class="orb"><circle cx="24" cy="9" r="2.5" fill="#8FA9C4"/></g><svg x="13" y="12" width="22" height="24" viewBox="0 0 100 100"><use href="#P-k" fill="url(#gold-g)" stroke="#6b5329" stroke-width="3"/></svg></svg>`;
   const ACTIONS = () => [['why', 'quiz', L('لماذا هذه النقلة؟', 'Why this move?')], ['line', 'tree', L('اشرح التفريعة', 'Explain the line')], ['plan', 'target', L('الخطة', 'The plan')], ['hint', 'bulb', L('تلميح', 'Hint')], ['test', 'quiz', L('اختبرني', 'Quiz me')], ['mist', 'alert', L('ناقش أخطائي', 'My mistakes')]];
 
+  /* ───── Gemini احتياطيًا خارج Claude: المفتاح على هذا الجهاز فقط، لا يُزامَن ولا يدخل النسخة الاحتياطية ───── */
+  const GK = 'gms-gemini-key', GM = 'gms-gemini-model', GM_DEF = 'gemini-flash-latest';
+  const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+  const Gemini = {
+    key: () => lsGet(GK).trim(), raw: () => lsGet(GM).trim(), model: () => lsGet(GM).trim() || GM_DEF, DEF: GM_DEF,
+    set(key, model) { lsSet(GK, (key || '').trim()); lsSet(GM, (model || '').trim()); render(); },
+    async sample(msgs, { signal, onText } = {}) {
+      const contents = msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+      const fail = code => { const e = new Error(code); e.code = code; return e; };
+      let res;
+      try { res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(Gemini.model())}:streamGenerateContent?alt=sse`, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': Gemini.key() }, body: JSON.stringify({ contents, generationConfig: { temperature: .6 } }) }); }
+      catch (e) { throw fail(e.name === 'AbortError' ? 'aborted' : 'network'); }
+      if (!res.ok) throw fail(res.status === 429 ? 'rate_limited' : res.status === 404 ? 'bad_model' : (res.status === 400 || res.status === 401 || res.status === 403) ? 'bad_key' : 'network');
+      const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
+      for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i;
+        while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line.startsWith('data:')) continue;
+          try { const j = JSON.parse(line.slice(5)); const parts = j.candidates?.[0]?.content?.parts || []; const t = parts.filter(p => !p.thought).map(p => p.text || '').join(''); if (t) { text += t; onText && onText({ text }); } } catch (e) {} } }
+      if (!text) throw fail('empty'); return text;
+    }
+  };
+  App.Gemini = Gemini;
+  const sampler = () => App.cap.sample || (Gemini.key() ? Gemini.sample : null);
+
   function ctx() { const c = App.ctx || {}; const g = c.fen ? new Chess(c.fen) : new Chess(); return Object.assign({ fen: g.fen(), moves: [], label: L('الوضع الابتدائي', 'Starting position') }, c); }
   function ctxText(c) { const op = c.op && Store.op(c.op), ln = op && c.line && Store.line(op, c.line);
     const tail = c.moves && c.moves.length ? ' · ' + App.numbered(c.moves).split(' ').slice(-3).join(' ') : '';
@@ -31,7 +55,7 @@
   function refreshCtx() { const c = ctx(); C.hosts.forEach(h => { if (!h.isConnected) { C.hosts.delete(h); return; } const t = h.querySelector('[data-ctx]'); if (t) t.innerHTML = App.rich(ctxText(c)); const hb = h.querySelector('[data-a=hint]'); if (hb) hb.hidden = !c.expected; }); }
   function render() {
     C.hosts.forEach(h => { if (!h.isConnected) { C.hosts.delete(h); return; } const box = h.querySelector('[data-msgs]'); box.innerHTML = '';
-      if (!C.msgs.length) { const d = document.createElement('div'); d.className = 'msg ai'; d.textContent = L('أهلًا بيك. أنا الأستاذ. بشوف معاك الرقعة اللي قدامك وتحليل المحرك وتقدّمك، فاسألني عن أي نقلة أو خطة.', 'Welcome. I am your Grandmaster. I can see the board in front of you, the engine’s analysis and your progress, so ask me about any move or plan.') + (App.cap.sample ? '' : L('\n\nالرد يحتاج فتح الأكاديمية داخل Claude.', '\n\nReplies need the Academy opened inside Claude.')); box.appendChild(d); }
+      if (!C.msgs.length) { const d = document.createElement('div'); d.className = 'msg ai'; d.textContent = L('أهلًا بيك. أنا الأستاذ. بشوف معاك الرقعة اللي قدامك وتحليل المحرك وتقدّمك، فاسألني عن أي نقلة أو خطة.', 'Welcome. I am your Grandmaster. I can see the board in front of you, the engine’s analysis and your progress, so ask me about any move or plan.') + (sampler() ? (App.cap.sample ? '' : L('\n\n(الردود عبر Gemini)', '\n\n(Replies via Gemini)')) : L('\n\nللردود: افتح الأكاديمية داخل Claude، أو ضع مفتاح Gemini المجاني من الإعدادات.', '\n\nFor replies: open the Academy inside Claude, or add a free Gemini key in Settings.')); box.appendChild(d); }
       C.msgs.forEach((m, i) => { const d = document.createElement('div'); d.className = 'msg ' + (m.role === 'user' ? 'me' : 'ai');
         if (m.card) { const c = document.createElement('div'); c.style.cssText = 'display:flex;gap:10px;align-items:center;margin-bottom:8px'; c.innerHTML = `<div style="width:76px;flex:none">${ChessUI.mini(m.card.fen, { board: Store.s.settings.board, pieces: Store.s.settings.pieces, orientation: m.card.side || 'w', last: m.card.last })}</div><div class="xs muted">${App.rich(m.card.label || '')}</div>`; d.appendChild(c); }
         const t = document.createElement('div'); t.textContent = m.text || '…'; d.appendChild(t);
@@ -56,9 +80,9 @@
   function toggleIfDrawer() { if (App.cur !== 'coach') toggle(true); }
   function mistakes() { return Store.ev.filter(e => e.k === 'mv' && !e.ok).slice(-12).map(e => { const o = Store.op(e.o), l = o && Store.line(o, e.l); if (!l) return ''; const mv = l.moves.split(' '); return `${D.name(o)} / ${D.ln(o, l)}: ${L('المطلوب', 'expected')} ${App.numbered(mv.slice(0, e.p + 1)).split(' ').slice(-1)[0]}${e.pl ? L(' ولعبت ', ', played ') + e.pl : ''}`; }).filter(Boolean).join('\n') || L('لا أخطاء مسجلة', 'none recorded'); }
   async function ask(q, o = {}) {
-    if (!q || !q.trim() || C.busy) return; const c = ctx(); const sample = App.cap.sample;
+    if (!q || !q.trim() || C.busy) return; const c = ctx(); const sample = sampler();
     C.msgs.push({ role: 'user', text: q, card: o.card }); const ans = { role: 'assistant', text: '', pending: true }; C.msgs.push(ans); render();
-    if (!sample) { ans.text = L('لا أستطيع الرد هنا: المدرب يعمل عند فتح الأكاديمية داخل Claude. تحليل المحرك على الرقعة يعمل في كل الأحوال.', 'I cannot reply here: the coach works when the Academy is opened inside Claude. The engine analysis on the board works everywhere.'); ans.pending = false; render(); return; }
+    if (!sample) { ans.text = L('لا أستطيع الرد هنا بعد. افتح الأكاديمية داخل Claude، أو ضع مفتاح Gemini المجاني من الإعدادات ← «المدرب خارج Claude». تحليل المحرك على الرقعة يعمل في كل الأحوال.', 'I cannot reply here yet. Open the Academy inside Claude, or add a free Gemini key in Settings → "Coach outside Claude". The engine analysis on the board works everywhere.'); ans.pending = false; render(); return; }
     C.busy = true; setStatus(L('يقرأ الموقف…', 'Reading the position…'), true);
     let eng = L('غير متاح', 'unavailable');
     if (Store.s.settings.engine && !new Chess(c.fen).game_over()) { try { const r = await Promise.race([Engine.analyse(c.fen, { depth: 12, multipv: 3 }), new Promise((_, j) => setTimeout(j, 6000))]); eng = r.lines.map((l, i) => `${i + 1}) ${Engine.fmtRaw(Engine.white(c.fen, l))}: ${App.uciToSan(c.fen, l.pv, 6).join(' ')}`).join('\n'); } catch (e) {} }
@@ -70,7 +94,7 @@
     const hist = C.msgs.slice(0, -2).slice(-10).filter(m => m.text).map(m => ({ role: m.role, content: m.text })); while (hist.length && hist[0].role !== 'user') hist.shift();
     C.ctl = new AbortController(); setStatus(L('يكتب…', 'Writing…'), true);
     try { await sample([...hist, { role: 'user', content: `${sys}\n\n${context}\n\n[QUESTION]\n${q}` }], { signal: C.ctl.signal, cache: false, onText: ({ text }) => { ans.text = text; C.hosts.forEach(h => { const b = h.querySelector('[data-msgs]'); const n = b && b.lastElementChild; if (n) { n.lastElementChild.textContent = text; b.scrollTop = 1e9; } }); } }); Store.log({ k: 'ch' }); Store.save(); }
-    catch (e) { if (!ans.text) ans.text = e.code === 'rate_limited' ? L('المدرب مشغول دلوقتي، جرّب بعد دقيقة.', 'The coach is busy; try again in a minute.') : e.code === 'not_granted' ? L('لم يُسمح للأكاديمية بالتواصل مع Claude.', 'The Academy was not allowed to talk to Claude.') : L('حصلت مشكلة في الاتصال بالمدرب.', 'Could not reach the coach.'); }
+    catch (e) { if (!ans.text) ans.text = e.code === 'rate_limited' ? L('المدرب مشغول أو وصلت لحد الاستخدام المجاني، جرّب بعد دقيقة.', 'The coach is busy or the free limit was reached; try again in a minute.') : e.code === 'not_granted' ? L('لم يُسمح للأكاديمية بالتواصل مع Claude.', 'The Academy was not allowed to talk to Claude.') : e.code === 'bad_key' ? L('مفتاح Gemini غير صالح. راجعه من الإعدادات.', 'The Gemini key is not valid. Check it in Settings.') : e.code === 'bad_model' ? L('اسم موديل Gemini غير موجود. امسحه من الإعدادات ليعود للافتراضي.', 'That Gemini model name does not exist. Clear it in Settings to use the default.') : e.code === 'network' ? L('مفيش اتصال بالإنترنت أو تعذّر الوصول لـ Gemini.', 'No internet, or Gemini could not be reached.') : L('حصلت مشكلة في الاتصال بالمدرب.', 'Could not reach the coach.'); }
     ans.pending = false; C.busy = false; setStatus(L('مدربك الخاص', 'Your private coach')); render();
   }
   window.Coach = { mountDrawer, toggle, refreshCtx, ask, action, open: (q, o) => { toggle(true); if (q) ask(q, o); } };
