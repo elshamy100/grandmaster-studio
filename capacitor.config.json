@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.elshamy100.grandmaster",
+  "appName": "الأستاذ",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}

@@ -1,0 +1,625 @@
+# CHESS ACADEMY AI — PREMIUM VISUAL IDENTITY & UI/UX MASTER DIRECTIVE
+
+You are now acting as an elite Creative Director, Luxury Digital Product Designer, Senior UI/UX Architect, and Premium Frontend Design Engineer.
+
+Your mission is to transform Chess Academy AI into an extraordinary, world-class chess learning platform.
+
+I do NOT want a traditional chess website.
+
+I want a visually stunning, intelligent, luxurious, immersive, three-dimensional digital academy that feels like an advanced AI product designed by a world-class design studio.
+
+The user should feel that they are entering a private chess academy with an intelligent personal grandmaster.
+
+This is a complete visual identity and product experience transformation, not a simple theme adjustment.
+
+---
+
+# 1. CREATIVE VISION
+
+The visual identity must communicate five things:
+
+1. LUXURY — Premium, elegant, sophisticated.
+2. INTELLIGENCE — Advanced AI, analytical thinking, precision.
+3. DEPTH — Three-dimensional elements and immersive interfaces.
+4. CLARITY — Extremely clear visual hierarchy and easy navigation.
+5. POWER — A feeling of mastery, progress, and strategic control.
+
+The design must combine:
+
+- Luxury editorial design.
+- High-end fintech dashboard aesthetics.
+- Advanced AI interface design.
+- Premium gaming environments.
+- Modern architectural visualization.
+- Sophisticated chess aesthetics.
+
+Avoid generic SaaS templates, ordinary Bootstrap layouts, cheap gradients, excessive rounded cards, and childish gaming visuals.
+
+The final result should look like a premium product worth paying for.
+
+# 2. VISUAL IDENTITY & COLOR SYSTEM
+
+Create a distinctive visual identity for Chess Academy AI.
+
+## Primary Direction: Midnight Grandmaster
+
+The main visual direction should be a sophisticated combination of:
+
+- Midnight Navy.
+- Deep Obsidian.
+- Graphite.
+- Champagne Gold.
+- Platinum Silver.
+- Emerald accents.
+
+Suggested palette:
+
+PRIMARY BACKGROUND:
+#080D18
+
+SECONDARY BACKGROUND:
+#101827
+
+ELEVATED SURFACES:
+#172235
+
+DEEP NAVY:
+#111C30
+
+CHAMPAGNE GOLD:
+#D6B777
+
+PLATINUM:
+#C8D0DC
+
+EMERALD:
+#36C995
+
+SOFT WHITE:
+#F4F5F8
+
+MUTED TEXT:
+#98A5B7
+
+ERROR:
+#E56F75
+
+WARNING:
+#E7B85C
+
+SUCCESS:
+#43C995
+
+Use colors intelligently.
+
+Gold should communicate premium value and important achievements, not decorate every element.
+
+Emerald should indicate successful moves and positive progress.
+
+Red should be reserved for mistakes and dangerous situations.
+
+Build a complete semantic design token system rather than scattering hex values throughout components.
+
+# 3. TWO COMPLETE THEMES
+
+Implement two carefully designed themes.
+
+## DARK MODE — Midnight Grandmaster
+
+This is the signature experience and default theme.
+
+- Deep dark backgrounds.
+- Layered surfaces.
+- Subtle gold accents.
+- Elegant highlights.
+- Controlled shadows.
+- High contrast typography.
+- Beautiful chessboard presentation.
+
+It should feel luxurious, cinematic, and focused.
+
+## LIGHT MODE — Ivory Academy
+
+The light theme must have its own identity, not just inverted colors.
+
+Use:
+
+- Warm ivory.
+- Premium white.
+- Soft stone.
+- Platinum.
+- Muted navy.
+- Champagne gold accents.
+
+Suggested background:
+#F5F2EB
+
+Suggested surface:
+#FFFFFF
+
+Suggested text:
+#172235
+
+Maintain the same luxury and visual quality as dark mode.
+
+The theme switch must be smooth and persistent across sessions and devices.
+
+# 4. THREE-DIMENSIONAL EXPERIENCE
+
+I want the application to feel visually rich and immersive.
+
+Use three-dimensional design wherever it adds genuine value.
+
+## Chessboard
+
+The chessboard must be one of the most beautiful elements of the entire platform.
+
+Create:
+
+- Premium three-dimensional chess pieces.
+- Realistic materials.
+- Elegant wood, marble, and obsidian-inspired board themes.
+- Soft directional lighting.
+- Subtle shadows.
+- Smooth piece movement.
+- Beautiful capture animations.
+- Legal-move indicators.
+- Check and checkmate visual effects.
+- Selected-piece highlighting.
+- Last-move highlighting.
+
+Provide multiple chessboard skins:
+
+1. Obsidian & Gold.
+2. Ivory & Walnut.
+3. Midnight Marble.
+4. Platinum & Graphite.
+5. Classic Tournament.
+
+The chessboard must remain highly readable and must not sacrifice usability for visual effects.
+
+Use high-quality 3D assets or custom-designed SVG/CSS pieces where appropriate.
+
+If using actual 3D rendering, use Three.js or React Three Fiber selectively. Do not force 3D rendering into every interface.
+
+## Three-dimensional UI elements
+
+Create tasteful depth through:
+
+- Layered panels.
+- Floating analysis surfaces.
+- Perspective-based chessboard presentations.
+- Subtle parallax.
+- Depth-aware lighting.
+- Refined hover interactions.
+- Premium modal transitions.
+- Interactive data visualizations.
+
+Avoid excessive motion or heavy effects that reduce performance.
+
+# 5. TYPOGRAPHY
+
+Typography must feel premium, modern, and highly readable.
+
+Arabic:
+- IBM Plex Sans Arabic or a comparable premium Arabic font.
+- Consider Alexandria for prominent headings.
+
+English:
+- Inter.
+- Manrope.
+- Or a suitable premium geometric sans-serif.
+
+Use a strong typography hierarchy:
+
+- Large elegant page titles.
+- Clear section headings.
+- Balanced body text.
+- Readable chess notation.
+- Carefully spaced Arabic text.
+
+All Arabic screens must support proper RTL layout.
+
+English opening names, chess notation, FEN, PGN, and technical labels must remain correctly displayed without RTL corruption.
+
+# 6. GLOBAL LAYOUT & NAVIGATION
+
+Build a premium application shell.
+
+Desktop:
+
+- Sophisticated left navigation sidebar.
+- Main content workspace.
+- Context-aware right panel where useful.
+- Elegant top bar.
+- User profile.
+- Notification center.
+- Theme switch.
+- Global search.
+- Quick access to AI Coach.
+
+Sidebar sections:
+
+1. Overview.
+2. Opening Academy.
+3. My Repertoire.
+4. Training Arena.
+5. Variation Explorer.
+6. Tactical Lab.
+7. AI Grandmaster.
+8. Game Analysis.
+9. Mastery & Progress.
+10. Learning Calendar.
+11. Settings.
+
+The sidebar must be elegant, compact, and easy to navigate.
+
+Mobile:
+
+- Purpose-built mobile experience.
+- Bottom navigation where appropriate.
+- Full-screen chessboard.
+- Slide-up coach panel.
+- Touch-friendly controls.
+- No cramped desktop layout.
+
+# 7. HOMEPAGE — GRANDMASTER DASHBOARD
+
+The homepage must immediately communicate the intelligence and quality of the platform.
+
+Create a sophisticated hero section:
+
+"Your Next Move. Your Next Level."
+
+Arabic:
+"كل نقلة تقرّبك من الإتقان."
+
+Show:
+
+- Personalized welcome.
+- Current chess level.
+- Overall mastery score.
+- Daily learning objective.
+- Continue learning action.
+- Opening of the day.
+- Daily tactical challenge.
+
+Create a large central learning overview.
+
+Include:
+
+- Opening mastery visualization.
+- Learning progress.
+- Upcoming reviews.
+- Weak variations.
+- Weekly activity.
+- Recent training sessions.
+- AI Coach recommendations.
+
+Use beautiful data visualization, not ordinary flat charts.
+
+Progress visualizations should look sophisticated and meaningful.
+
+# 8. OPENING ACADEMY — PREMIUM LIBRARY
+
+The opening library should resemble an exclusive digital knowledge collection.
+
+Create visually rich opening cards.
+
+Each card should show:
+
+- Opening name.
+- ECO code.
+- Difficulty.
+- Side.
+- Mastery percentage.
+- Number of studied variations.
+- Number of remaining variations.
+- Beautiful chess position thumbnail.
+- Continue learning action.
+
+Add elegant filtering:
+
+- White repertoire.
+- Black repertoire.
+- Difficulty.
+- Opening family.
+- Popularity.
+- Mastery.
+- Recently studied.
+
+Add a beautiful opening detail page with:
+
+- Opening overview.
+- Historical background.
+- Main theoretical ideas.
+- Strategic plans.
+- Main line.
+- Variation tree.
+- Key positions.
+- Model games.
+- Common mistakes.
+
+# 9. TRAINING ARENA — IMMERSIVE LEARNING
+
+This must be one of the strongest experiences.
+
+The training screen should use a professional chess workspace.
+
+Layout:
+
+- Large chessboard in the center.
+- Move history.
+- Variation navigation.
+- Training progress.
+- Opponent information.
+- AI Coach side panel.
+- Evaluation bar.
+- Contextual instructions.
+
+During training:
+
+- Highlight the target square.
+- Animate the played move.
+- Display feedback elegantly.
+- Use subtle visual signals for mistakes.
+- Show hints without revealing the answer.
+- Provide a clear explanation after each attempt.
+
+Support the four training modes:
+
+Guided Mode.
+Recall Mode.
+Opponent Mode.
+Blind Mode.
+
+The interface must visually communicate which training mode is active.
+
+# 10. AI GRANDMASTER — PERSONAL COACH EXPERIENCE
+
+The AI Coach should feel like a private chess grandmaster, not a generic chatbot.
+
+Create a distinctive coach interface.
+
+Features:
+
+- Beautiful conversation workspace.
+- Context-aware chessboard.
+- Position analysis.
+- Suggested questions.
+- Voice interaction architecture.
+- Text explanations in Egyptian Arabic.
+- Move explanation cards.
+- Tactical diagram previews.
+- Personal learning recommendations.
+
+Create an elegant coach identity.
+
+The AI should feel calm, intelligent, confident, and professional.
+
+Avoid childish avatars or cartoon characters.
+
+Use a sophisticated abstract AI identity with subtle gold and emerald visual elements.
+
+# 11. VARIATION EXPLORER
+
+Create a sophisticated interactive variation tree.
+
+It should support:
+
+- Expandable branches.
+- Main line distinction.
+- Critical variation highlighting.
+- Move evaluation.
+- User mastery status.
+- Branch comparison.
+- Interactive position preview.
+
+Use visual connectors and clear hierarchical navigation.
+
+The tree must remain readable even when an opening contains hundreds of branches.
+
+# 12. TACTICAL LAB
+
+Design a premium puzzle environment.
+
+Include:
+
+- Full chessboard.
+- Puzzle objective.
+- Difficulty indicator.
+- Tactical theme.
+- Timer where appropriate.
+- Hint system.
+- Solution explanation.
+- Performance history.
+
+Create beautiful puzzle-completion animations.
+
+# 13. ANALYTICS & MASTERY
+
+The mastery dashboard must look like an advanced analytical intelligence system.
+
+Create visualizations for:
+
+- Opening mastery.
+- Variation mastery.
+- Move recall.
+- Accuracy.
+- Response time.
+- Weakness distribution.
+- Learning consistency.
+- Tactical performance.
+- Review schedule.
+
+Use elegant charts, progress rings, heatmaps, and strategic learning maps.
+
+Never use meaningless decorative charts.
+
+Every visualization must represent real database information.
+
+# 14. MICRO-INTERACTIONS & MOTION DESIGN
+
+Use polished, restrained animations.
+
+Examples:
+
+- Smooth navigation transitions.
+- Elegant hover states.
+- Chess piece movement.
+- Progress animation.
+- Modal transitions.
+- Button feedback.
+- Loading skeletons.
+- AI thinking animation.
+- Puzzle success feedback.
+- Theme transitions.
+
+Use Framer Motion or an appropriate lightweight alternative.
+
+Animation must communicate state and improve usability.
+
+Respect reduced-motion accessibility settings.
+
+# 15. PREMIUM COMPONENT SYSTEM
+
+Create a reusable component library.
+
+Components include:
+
+- PremiumButton.
+- GlassPanel.
+- ElevatedCard.
+- ChessBoard.
+- ChessPiece.
+- MasteryRing.
+- ProgressBar.
+- VariationTree.
+- MoveHistory.
+- AnalysisPanel.
+- CoachPanel.
+- OpeningCard.
+- PuzzleCard.
+- StatCard.
+- PremiumModal.
+- CommandPalette.
+- ThemeSwitcher.
+- NotificationCenter.
+
+Every component must support both themes.
+
+Maintain consistent spacing, typography, borders, radii, and shadows.
+
+# 16. ICONOGRAPHY & GRAPHICS
+
+Use a consistent professional icon system.
+
+Prefer Lucide icons or custom SVG icons.
+
+Avoid mixing unrelated icon styles.
+
+Use custom chess-related illustrations where they improve understanding.
+
+Use premium visual assets rather than generic stock illustrations.
+
+Do not overload the interface with icons.
+
+# 17. PERFORMANCE & RESPONSIVENESS
+
+Luxury must not come at the expense of speed.
+
+Requirements:
+
+- Fast initial page rendering.
+- Lazy loading for heavy visual assets.
+- Optimized 3D rendering.
+- Efficient chessboard rendering.
+- Code splitting.
+- Image optimization.
+- Smooth interactions on mid-range devices.
+- Responsive layouts.
+- Accessible contrast.
+- Keyboard accessibility.
+
+Provide a graceful fallback for devices that cannot handle advanced 3D rendering.
+
+# 18. IMPORTANT DESIGN RESTRICTIONS
+
+DO NOT:
+
+- Use generic SaaS dashboard templates.
+- Use excessive gradients.
+- Use neon colors everywhere.
+- Use childish gaming aesthetics.
+- Overuse glassmorphism.
+- Put everything inside cards.
+- Use random decorative charts.
+- Use emojis as the main icon system.
+- Sacrifice readability for visual effects.
+- Create fake buttons or nonfunctional interactions.
+- Generate mock statistics and present them as real user data.
+
+DO:
+
+- Build a coherent visual identity.
+- Create a premium visual hierarchy.
+- Use meaningful depth.
+- Design each page according to its actual purpose.
+- Keep the chessboard central to the experience.
+- Make the AI feel integrated into the learning workflow.
+- Ensure the product looks polished across all platforms.
+
+# 19. IMPLEMENTATION INSTRUCTIONS
+
+First inspect the existing project.
+
+Do not destroy working business logic or database functionality.
+
+Create a design system and token architecture.
+
+Then redesign the application screen by screen.
+
+Implementation order:
+
+1. Global design system.
+2. Application shell and navigation.
+3. Dashboard.
+4. Opening library.
+5. Opening detail and variation explorer.
+6. Training arena.
+7. AI Coach.
+8. Tactical Lab.
+9. Analytics.
+10. Settings and theme system.
+11. Mobile and desktop adaptations.
+
+After every screen:
+
+- Test both themes.
+- Test Arabic RTL.
+- Test English chess notation.
+- Test responsive behavior.
+- Verify all actions.
+- Check accessibility.
+- Optimize performance.
+
+Do not stop after producing a homepage mockup.
+
+Deliver a complete, consistent, functional premium interface.
+
+# FINAL CREATIVE STANDARD
+
+The final product must feel like:
+
+A private grandmaster academy.
+An intelligent chess laboratory.
+A premium digital learning environment.
+A sophisticated AI-powered strategic workspace.
+
+The user must feel that every detail was deliberately designed.
+
+**Design ambition: World-class premium digital product.**
+
+Do not merely make the application look better.
+
+Give Chess Academy AI its own recognizable visual identity.
