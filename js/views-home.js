@@ -74,11 +74,12 @@
     function play(mv) { const m = g.move(mv); if (!m) return; const ms = Date.now() - t0;
       if (m.san === dp.expected) { solved = true; const clean = !tried2; Store.lines(dp.op).filter(l => { const x = l.moves.split(' '); return dp.moves.every((y, i) => x[i] === y) && x[dp.ply] === dp.expected; }).forEach(l => Store.grade(dp.op.id, l.id, dp.ply, clean, ms));
         Store.log({ k: 'mv', o: dp.op.id, l: dp.line.id, p: dp.ply, ok: clean ? 1 : 0, ms, m: 'daily' }); if (!Store.inRep(dp.op.id)) Store.s.repertoire.push(dp.op.id); Store.save();
-        b.position(g.fen(), App.posMarks(g, m)); b.flash(m.to, 'good'); b.mark({ hint: [] });
+        b.position(g.fen(), App.posMarks(g, m)); b.flash(m.to, 'good'); b.mark({ hint: [] }); Coach.react(clean ? 'ok' : 'retry', { force: true });
         fb('ok', `${san(m.san)} ${L('صحيحة', 'is correct')}. ${App.rich(D.note(dp.op, dp.line, dp.ply) || App.describe(m, g))}<div class="tags" style="margin-top:10px"><button class="btn s pri" id="go2">${icon('play')} ${L('أكمل الخط في الساحة', 'Continue in the Arena')}</button></div>`);
         $('#go2').onclick = () => { App.pending = { o: dp.op.id, l: dp.line.id, mode: step.mode }; App.go('arena'); };
         App.setCtx({ fen: g.fen(), moves: g.history(), op: dp.op.id, line: dp.line.id }); return; }
       g.undo(); b.flash(m.to, 'bad'); if (!tried2) { tried2 = true; Store.lines(dp.op).filter(l => { const x = l.moves.split(' '); return dp.moves.every((y, i) => x[i] === y) && x[dp.ply] === dp.expected; }).forEach(l => Store.grade(dp.op.id, l.id, dp.ply, false, ms)); Store.log({ k: 'mv', o: dp.op.id, l: dp.line.id, p: dp.ply, ok: 0, ms, m: 'daily', pl: m.san }); Store.save(); }
+      Coach.react('bad', { n: 1 });
       fb('bad', `${san(m.san)} ${L('ليست نقلة ذخيرتك هنا. حاول مجددًا أو اطلب تلميحًا.', 'is not your repertoire move here. Try again or ask for a hint.')}`); }
     $('#ovHint').onclick = () => { if (solved) return; const m = g.move(dp.expected); g.undo(); b.mark({ hint: [m.from] }); fb('info', L(`حرّك ${ChessUI.NAMES.ar[m.piece]} من المربع المضيء.`, `Move the ${ChessUI.NAMES.en[m.piece]} on the highlighted square.`)); };
     $('#cont').onclick = () => { App.pending = step; App.go('arena'); };

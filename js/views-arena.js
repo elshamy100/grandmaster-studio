@@ -73,9 +73,9 @@
         Store.log({ k: 'mv', o: op.id, l: line.id, p: ply, ok: clean ? 1 : 0, ms, m: mode }); res.n++; if (clean) { res.ok++; res.ms += ms; } marks[ply] = clean ? 'ok' : 'x';
         b.position(g.fen(), App.posMarks(g, m)); b.flash(m.to, 'good'); b.mark({ target: [], hint: [] }); b.arrows([]);
         fb('ok', `${san(m.san)} ${clean ? L('صحيحة', 'correct') : L('صحيحة بعد محاولة', 'correct after a retry')}${mode !== 'guided' ? ` · ${secs(ms)}` : ''}<br><span class="muted">${App.rich(D.note(op, line, ply) || App.describe(m, g))}</span>`);
-        ply++; moves(); Store.save(); evalNow(); advance(); return; }
+        ply++; moves(); Store.save(); evalNow(); Coach.react(clean ? 'ok' : 'retry'); advance(); return; }
       if (!errAt[ply]) { errAt[ply] = 1; res.n++; shared(exp[0]).forEach(l => Store.grade(op.id, l.id, ply, false, ms)); Store.log({ k: 'mv', o: op.id, l: line.id, p: ply, ok: 0, ms, m: mode, pl: m.san }); Store.save(); } else errAt[ply]++;
-      b.flash(m.to, 'bad'); b.flash(m.from, 'bad'); $('#bShow').hidden = false;
+      b.flash(m.to, 'bad'); b.flash(m.from, 'bad'); $('#bShow').hidden = false; Coach.react('bad', { n: errAt[ply] });
       fb('bad', `${san(m.san)} ${L('ليست نقلة ذخيرتك.', 'is not your repertoire move.')} ${errAt[ply] >= 2 ? L('استخدم التلميح أو أظهر النقلة.', 'Use a hint or show the move.') : L('فكّر في خطة الافتتاحية وحاول مجددًا.', 'Think about the plan and try again.')}`);
     }
     function finish() {
@@ -85,7 +85,7 @@
       fb(acc >= .99 ? 'ok' : 'info', `<b>${L('انتهى الخط', 'Line complete')}: ${App.rich(D.ln(op, line))}</b><br>${L('الدقة', 'Accuracy')} ${pct(acc)} · ${L('متوسط الزمن', 'avg time')} ${secs(res.ok ? res.ms / res.ok : null)}<br><span class="muted">${L('إتقان الخط', 'Line mastery')} ${pct(st.mastery)}${isFinite(nd) ? ` · ${L('المراجعة القادمة', 'next review')} ${App.fmtDate(nd)}` : ''}</span>
         <div class="tags" style="margin-top:10px"><button class="btn s" id="fA">${icon('undo')} ${L('أعد', 'Again')}</button>${q.length ? `<button class="btn s pri" id="fN">${icon('play')} ${L('التالي', 'Next')}: ${App.rich(D.ln(Store.op(q[0].o), Store.line(q[0].o, q[0].l)))}</button>` : ''}${mode === 'guided' ? `<button class="btn s" id="fR">${L('من الذاكرة', 'From memory')}</button>` : ''}</div>`);
       $('#fA').onclick = start; const n = $('#fN'); if (n) n.onclick = () => { op = Store.op(q[0].o); line = Store.line(op, q[0].l); if (mode !== 'opponent') mode = q[0].mode; start(); }; const r = $('#fR'); if (r) r.onclick = () => { mode = 'recall'; start(); };
-      prog(); evalNow(true);
+      prog(); evalNow(true); Coach.react('done', { acc });
     }
     $('#bHint').onclick = () => { if (!waiting) return; const m = probe(expected()[0]); hint = Math.max(hint, 1); b.mark({ hint: [m.from] }); if (mode === 'blind') { b.peek(true); timers.push(setTimeout(() => b.peek(false), 900)); }
       fb('info', L(`حرّك ${ChessUI.NAMES.ar[m.piece]} من المربع المضيء.`, `Move the ${ChessUI.NAMES.en[m.piece]} on the highlighted square.`)); };
@@ -151,10 +151,10 @@
         step = 1; fb('ok', `${san(m.san)} ${L('قوية. انتظر رد الخصم…', 'is strong. Wait for the reply…')}`);
         timers.push(setTimeout(() => { let r; if (pz.sol) r = g.move(pz.sol[m.san].r); else { const rs = g.moves({ verbose: true }); r = g.move(rs[Math.floor(Math.random() * rs.length)].san); }
           b.position(g.fen(), App.posMarks(g, r)); fb('info', `${L('الخصم لعب', 'Opponent played')} ${san(r.san)}. ${L('أكمل.', 'Finish it.')}`); App.setCtx({ fen: g.fen(), moves: g.history(), label: D.pz(pz, 'theme'), expected: accepted()[0] }); }, 650)); return; }
-      g.undo(); b.flash(m.to, 'bad'); if (!failed) { failed = true; record(false); }
+      g.undo(); b.flash(m.to, 'bad'); if (!failed) { failed = true; record(false); } Coach.react('pzbad');
       fb('bad', `${san(m.san)} ${pz.def ? L('لا توقف التهديد.', 'does not stop the threat.') : L('لا تحقق الهدف. ما القطعة غير المحمية؟', 'does not achieve the goal. Which piece is loose?')}`);
     }
-    function solved() { done = true; if (!failed) record(true); b.banner(g.in_checkmate() ? L('كش مات', 'Checkmate') : L('أحسنت', 'Well done'), 'win');
+    function solved() { done = true; if (!failed) record(true); Coach.react('pzok'); b.banner(g.in_checkmate() ? L('كش مات', 'Checkmate') : L('أحسنت', 'Well done'), 'win');
       fb('ok', `<b>${failed ? L('حُلّ بعد محاولة', 'Solved after a retry') : L('حل نظيف', 'Clean solve')}</b> · ${((Date.now() - t0) / 1000).toFixed(1)}${L(' ث', 's')}<br><span class="muted">${App.rich(D.pz(pz, 'explain'))}</span>`); }
     $('#tHint').onclick = () => { if (done) return; const s = accepted()[0]; if (!s) return; const m = g.move(s); g.undo(); b.mark({ hint: [m.from] }); fb('info', L(`القطعة المفتاحية: ${ChessUI.NAMES.ar[m.piece]} على المربع المضيء.`, `Key piece: the ${ChessUI.NAMES.en[m.piece]} on the highlighted square.`)); };
     $('#tSol').onclick = () => { if (done) return; const s = accepted()[0]; const m = g.move(s); g.undo(); if (!failed) { failed = true; record(false); } b.arrows([{ from: m.from, to: m.to, color: 'gold' }]); fb('info', `${L('الحل', 'Solution')}: ${san(s)}. ${App.rich(D.pz(pz, 'explain'))}`); };

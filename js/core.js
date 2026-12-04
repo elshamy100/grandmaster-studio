@@ -105,6 +105,7 @@
     window.Engine && Engine.stop(); App.ctx = null;
     const navName = view === 'opening' ? 'academy' : view; App.cur = view;
     document.querySelectorAll('[data-v]').forEach(a => a.dataset.v === navName ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    const at = document.querySelector('.tabs [aria-current]'); if (at) { const t = at.parentElement; t.scrollTo({ left: at.offsetLeft - (t.clientWidth - at.offsetWidth) / 2, behavior: 'smooth' }); }
     const t = NAV.find(n => n[0] === navName); document.querySelector('.crumb').textContent = t ? L(t[2], t[3]) : '';
     document.title = (t ? L(t[2], t[3]) + ' · ' : '') + L('استوديو الأستاذ الكبير', 'Grandmaster Studio');
     const el = document.getElementById('view'); el.innerHTML = ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -118,49 +119,44 @@
 
   function shell() {
     const s = Store.s.settings;
-    document.getElementById('app').className = 'app' + (s.rail ? ' collapsed' : '');
+    document.getElementById('app').className = 'app';
     document.getElementById('app').innerHTML = `
-    <aside class="rail" aria-label="${L('التنقل', 'Navigation')}">
-      <a class="logo" href="#overview"><span class="logo-mark"><svg viewBox="0 0 100 100" width="28" height="28"><use href="#P-k" fill="url(#gold-g)" stroke="#6b5329" stroke-width="2.2"/></svg></span><div><b>${L('استوديو الأستاذ', 'Grandmaster Studio')}</b><small>${L('أكاديمية الشطرنج الذكية', 'Chess Academy AI')}</small></div></a>
-      <nav class="nav">${NAV.map(n => `<a href="#${n[0]}" data-v="${n[0]}" title="${L(n[2], n[3])}">${icon(n[1])}<span>${L(n[2], n[3])}</span>${n[0] === 'arena' ? '<b class="cnt" id="dueCnt" hidden></b>' : ''}</a>`).join('')}</nav>
-      <div class="rail-foot">
-        <button id="setBtn">${icon('gear')}<span>${L('الإعدادات', 'Settings')}</span></button>
-        <button id="railBtn" aria-label="${L('تصغير القائمة', 'Collapse menu')}">${icon(document.documentElement.dir === 'rtl' ? 'right' : 'left', 'flipx')}<span>${L('تصغير القائمة', 'Collapse')}</span></button>
-        <div class="sync"><i id="syncDot"></i><span id="syncTxt"></span></div>
-      </div>
-    </aside>
     <div class="main">
-      <header class="top">
-        <div class="crumb"></div>
-        <button class="search" id="searchBtn">${icon('search')}<span class="lbl">${L('ابحث: افتتاحية، تفريعة، لغز', 'Search openings, lines, puzzles')}</span><kbd>Ctrl K</kbd></button>
-        <button class="ib lang" id="langBtn" aria-label="${L('English', 'العربية')}">${L('EN', 'ع')}</button>
-        <button class="ib" id="themeBtn" aria-label="${L('المظهر', 'Theme')}"></button>
-        <button class="ib" id="bellBtn" aria-label="${L('الإشعارات', 'Notifications')}">${icon('bell')}<i class="dot" id="bellDot" hidden></i></button>
-        <button class="coach-btn" id="coachBtn" aria-pressed="false">${icon('spark')}<span>${L('الأستاذ', 'Grandmaster')}</span></button>
-        <button class="avatar" id="avatarBtn" aria-label="${L('الإعدادات والملف', 'Profile & settings')}"></button>
-      </header>
+      <div class="chrome">
+        <header class="top">
+          <a class="logo" href="#overview"><span class="logo-mark"><svg viewBox="0 0 100 100" width="26" height="26"><use href="#P-k" fill="url(#gold-g)" stroke="#6b5329" stroke-width="2.2"/></svg></span><div><b>${L('استوديو الأستاذ', 'Grandmaster Studio')}</b><small>${L('أكاديمية الشطرنج الذكية', 'Chess Academy AI')}</small></div></a>
+          <button class="search" id="searchBtn">${icon('search')}<span class="lbl">${L('ابحث: افتتاحية، تفريعة، لغز', 'Search openings, lines, puzzles')}</span><kbd>Ctrl K</kbd></button>
+          <button class="ib lang" id="langBtn" aria-label="${L('English', 'العربية')}">${L('EN', 'ع')}</button>
+          <button class="ib" id="themeBtn" aria-label="${L('المظهر', 'Theme')}"></button>
+          <button class="ib" id="bellBtn" aria-label="${L('الإشعارات', 'Notifications')}">${icon('bell')}<i class="dot" id="bellDot" hidden></i></button>
+          <button class="ib" id="setBtn" aria-label="${L('الإعدادات', 'Settings')}">${icon('gear')}</button>
+          <button class="coach-btn" id="coachBtn" aria-pressed="false">${icon('spark')}<span>${L('المدرب', 'Coach')}</span></button>
+          <button class="avatar" id="avatarBtn" aria-label="${L('الإعدادات والملف', 'Profile & settings')}"><i class="syncdot" id="syncDot"></i></button>
+        </header>
+        <nav class="tabs" aria-label="${L('التنقل', 'Navigation')}">${NAV.map(n => `<a href="#${n[0]}" data-v="${n[0]}">${icon(n[1])}<span>${L(n[2], n[3])}</span>${n[0] === 'arena' ? '<b class="cnt" id="dueCnt" hidden></b>' : ''}</a>`).join('')}</nav>
+      </div>
+      <div class="crumb" hidden></div>
       <main class="view" id="view" tabindex="-1"></main>
     </div>
     <aside class="drawer" id="drawer" aria-label="${L('المدرب الذكي', 'AI Grandmaster')}"></aside>
-    <nav class="bottom" aria-label="${L('تنقل سريع', 'Quick navigation')}">${[[0, 'الرئيسية', 'Home'], [1, 'الافتتاحيات', 'Openings'], [2, 'التدريب', 'Arena'], [4, 'التكتيك', 'Tactics']].map(([i, ar, en]) => `<a href="#${NAV[i][0]}" data-v="${NAV[i][0]}">${icon(NAV[i][1])}<span>${L(ar, en)}</span></a>`).join('')}<button id="moreBtn">${icon('more')}<span>${L('المزيد', 'More')}</span></button></nav>
+    <div class="coachfloat" id="coachFloat"></div>
     <div class="toasts" aria-live="polite"></div>`;
     const $ = id => document.getElementById(id);
     $('searchBtn').onclick = palette; $('setBtn').onclick = settings; $('avatarBtn').onclick = settings; $('bellBtn').onclick = notifications;
-    $('railBtn').onclick = () => { Store.s.settings.rail = !Store.s.settings.rail; document.getElementById('app').classList.toggle('collapsed', Store.s.settings.rail); Store.save(); };
     $('themeBtn').onclick = () => setLook(document.documentElement.dataset.look === 'light' ? 'dark' : 'light');
     $('langBtn').onclick = () => setLang(lang() === 'ar' ? 'en' : 'ar');
     $('coachBtn').onclick = () => Coach.toggle();
-    $('moreBtn').onclick = more;
+    Coach.mountFloat($('coachFloat'));
     Coach.mountDrawer($('drawer'));
     refreshShell();
   }
   function refreshShell() {
     const s = Store.s.settings; const av = document.getElementById('avatarBtn'); if (!av) return;
-    av.innerHTML = s.name ? esc(s.name.trim()[0]) : '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+    av.innerHTML = (s.name ? esc(s.name.trim()[0]) : '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>') + '<i class="syncdot" id="syncDot"></i>';
     const due = Store.dueCount(); const c = document.getElementById('dueCnt'); if (c) { c.hidden = !due; c.textContent = due; }
     document.getElementById('bellDot').hidden = !(Store.s.notes.some(n => !n.read) || due > 0);
-    const dot = document.getElementById('syncDot'), tx = document.getElementById('syncTxt'); dot.classList.toggle('on', !!(Store.db && Store.synced));
-    tx.textContent = Store.db ? (Store.synced ? L('متزامن مع حسابك', 'Synced to your account') : L('جارٍ الحفظ…', 'Saving…')) : L('محفوظ على هذا الجهاز', 'Saved on this device');
+    const dot = document.getElementById('syncDot'); dot.classList.toggle('on', !!(Store.db && Store.synced));
+    av.title = Store.db ? (Store.synced ? L('متزامن مع حسابك', 'Synced to your account') : L('جارٍ الحفظ…', 'Saving…')) : L('محفوظ على هذا الجهاز', 'Saved on this device');
     document.getElementById('themeBtn').innerHTML = icon(document.documentElement.dataset.look === 'light' ? 'moon' : 'sun');
   }
   App.refreshShell = refreshShell;
@@ -230,6 +226,7 @@
       <div class="set"><div>${L('الحركة في الواجهة', 'Interface motion')}</div>${seg('motion', [['on', L('عادية', 'On')], ['off', L('مخفضة', 'Reduced')]])}</div>
       <h3 style="margin:22px 0 10px">${L('المحرك والمدرب', 'Engine & coach')}</h3>
       ${sw('engine', 'Stockfish', L('تحليل وتقييم على جهازك', 'Analysis and evaluation on your device'))}
+      ${sw('coachFloat', L('المدرب على جنب الشاشة', 'Coach on the side of the screen'), L('يوسف يظهر في الركن ويعلّق على نقلاتك', 'Youssef appears in the corner and reacts to your moves'))}
       <div class="set"><div>${L('صوت المدرب', 'Coach voice')}<small>${App.cap.tts ? L('عند الضغط على «استمع»', 'When you press "Listen"') : L('متاح داخل Claude', 'Available inside Claude')}</small></div><select class="input" id="sVoice" style="width:auto">${[['buttery', L('دافئ', 'Warm')], ['airy', L('خفيف', 'Airy')], ['glassy', L('واضح', 'Clear')], ['rounded', L('عميق', 'Deep')]].map(([v, t]) => `<option value="${v}" ${s.voice === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <h3 style="margin:22px 0 6px">${L('المدرب خارج Claude (Gemini مجاني)', 'Coach outside Claude (free Gemini)')}</h3>
       <p class="sm muted" style="margin-bottom:10px">${L('داخل Claude يرد الأستاذ تلقائيًا. في تطبيق الموبايل أو المتصفح العادي ضع مفتاح Gemini مجانيًا من', 'Inside Claude the coach replies on its own. In the mobile app or a normal browser, add a free Gemini key from')} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--steel)">aistudio.google.com/apikey</a>. ${L('يُحفظ المفتاح على هذا الجهاز فقط ولا يدخل النسخة الاحتياطية. في الخطة المجانية قد تستخدم Google المحادثات لتحسين خدماتها.', 'The key stays on this device only and is not included in backups. On the free tier Google may use conversations to improve its products.')}</p>

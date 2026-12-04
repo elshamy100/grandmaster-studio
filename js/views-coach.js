@@ -2,7 +2,8 @@
 (function () {
   const { icon, esc, L, san, D } = App;
   const C = { msgs: [], hosts: new Set(), busy: false, ctl: null };
-  const sigil = (s = 40) => `<svg class="sigil" viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#121a27" stroke="rgba(201,169,110,.55)"/><circle cx="24" cy="24" r="15" fill="none" stroke="rgba(143,169,196,.35)" stroke-dasharray="2 3"/><g class="orb"><circle cx="24" cy="9" r="2.5" fill="#8FA9C4"/></g><svg x="13" y="12" width="22" height="24" viewBox="0 0 100 100"><use href="#P-k" fill="url(#gold-g)" stroke="#6b5329" stroke-width="3"/></svg></svg>`;
+  const sigil = (s = 40) => `<span class="sigil" style="width:${s}px;height:${s}px">${CoachFace()}</span>`;
+  const NAME = () => L('يوسف', 'Youssef');
   const ACTIONS = () => [['why', 'quiz', L('لماذا هذه النقلة؟', 'Why this move?')], ['line', 'tree', L('اشرح التفريعة', 'Explain the line')], ['plan', 'target', L('الخطة', 'The plan')], ['hint', 'bulb', L('تلميح', 'Hint')], ['test', 'quiz', L('اختبرني', 'Quiz me')], ['mist', 'alert', L('ناقش أخطائي', 'My mistakes')]];
 
   /* ───── Gemini احتياطيًا خارج Claude: المفتاح على هذا الجهاز فقط، لا يُزامَن ولا يدخل النسخة الاحتياطية ───── */
@@ -34,7 +35,7 @@
     const tail = c.moves && c.moves.length ? ' · ' + App.numbered(c.moves).split(' ').slice(-3).join(' ') : '';
     return (op ? D.name(op) + (ln ? ' · ' + D.ln(op, ln) : '') : (c.label || '')) + tail; }
   function mountDrawer(el) {
-    el.innerHTML = `<div class="drawer-in"><div class="dh">${sigil()}<div><b>${L('الأستاذ', 'The Grandmaster')}</b><div class="xs muted" data-status>${L('مدربك الخاص', 'Your private coach')}</div></div><button class="ib" data-clear title="${L('محادثة جديدة', 'New conversation')}" style="margin-inline-start:auto">${icon('undo')}</button><button class="ib" data-x aria-label="${L('إغلاق', 'Close')}">${icon('x')}</button></div>
+    el.innerHTML = `<div class="drawer-in"><div class="dh">${sigil()}<div><b>${L('الكوتش يوسف', 'Coach Youssef')}</b><div class="xs muted" data-status>${L('مدربك الخاص', 'Your private coach')}</div></div><button class="ib" data-clear title="${L('محادثة جديدة', 'New conversation')}" style="margin-inline-start:auto">${icon('undo')}</button><button class="ib" data-x aria-label="${L('إغلاق', 'Close')}">${icon('x')}</button></div>
       <div class="ctxline">${icon('grid')}<span data-ctx></span></div><div class="msgs" data-msgs></div><div class="qa" data-qa></div>
       <form class="composer" data-form><button type="button" class="ib" data-mic hidden aria-label="${L('تحدث', 'Speak')}">${icon('mic')}</button><textarea class="input" rows="1" data-in placeholder="${L('اسأل عن الموقف أو الخطة…', 'Ask about the position or plan…')}" aria-label="${L('سؤالك', 'Your question')}"></textarea><button class="btn pri" aria-label="${L('إرسال', 'Send')}">${icon('send')}</button></form></div>`;
     bindHost(el); el.querySelector('[data-x]').onclick = () => toggle(false);
@@ -52,10 +53,10 @@
       d.onPartial(({ text }) => $('[data-in]').value = base + text); d.onFinal(({ text }) => { base += text + ' '; $('[data-in]').value = base; }); d.onState(({ state }) => { mic.dataset.on = state === 'listening' ? '1' : ''; mic.style.color = state === 'listening' ? 'var(--acc)' : ''; }); d.start().catch(() => {}); }; }
     refreshCtx(); render();
   }
-  function refreshCtx() { const c = ctx(); C.hosts.forEach(h => { if (!h.isConnected) { C.hosts.delete(h); return; } const t = h.querySelector('[data-ctx]'); if (t) t.innerHTML = App.rich(ctxText(c)); const hb = h.querySelector('[data-a=hint]'); if (hb) hb.hidden = !c.expected; }); }
+  function refreshCtx() { floatVis(); const c = ctx(); C.hosts.forEach(h => { if (!h.isConnected) { C.hosts.delete(h); return; } const t = h.querySelector('[data-ctx]'); if (t) t.innerHTML = App.rich(ctxText(c)); const hb = h.querySelector('[data-a=hint]'); if (hb) hb.hidden = !c.expected; }); }
   function render() {
     C.hosts.forEach(h => { if (!h.isConnected) { C.hosts.delete(h); return; } const box = h.querySelector('[data-msgs]'); box.innerHTML = '';
-      if (!C.msgs.length) { const d = document.createElement('div'); d.className = 'msg ai'; d.textContent = L('أهلًا بيك. أنا الأستاذ. بشوف معاك الرقعة اللي قدامك وتحليل المحرك وتقدّمك، فاسألني عن أي نقلة أو خطة.', 'Welcome. I am your Grandmaster. I can see the board in front of you, the engine’s analysis and your progress, so ask me about any move or plan.') + (sampler() ? (App.cap.sample ? '' : L('\n\n(الردود عبر Gemini)', '\n\n(Replies via Gemini)')) : L('\n\nللردود: افتح الأكاديمية داخل Claude، أو ضع مفتاح Gemini المجاني من الإعدادات.', '\n\nFor replies: open the Academy inside Claude, or add a free Gemini key in Settings.')); box.appendChild(d); }
+      if (!C.msgs.length) { const d = document.createElement('div'); d.className = 'msg ai'; d.textContent = L('أهلًا بيك، أنا يوسف مدربك. بشوف معاك الرقعة اللي قدامك وتحليل المحرك وتقدّمك، فاسألني عن أي نقلة أو خطة.', 'Welcome, I am Youssef, your coach. I can see the board in front of you, the engine’s analysis and your progress, so ask me about any move or plan.') + (sampler() ? (App.cap.sample ? '' : L('\n\n(الردود عبر Gemini)', '\n\n(Replies via Gemini)')) : L('\n\nللردود: افتح الأكاديمية داخل Claude، أو ضع مفتاح Gemini المجاني من الإعدادات.', '\n\nFor replies: open the Academy inside Claude, or add a free Gemini key in Settings.')); box.appendChild(d); }
       C.msgs.forEach((m, i) => { const d = document.createElement('div'); d.className = 'msg ' + (m.role === 'user' ? 'me' : 'ai');
         if (m.card) { const c = document.createElement('div'); c.style.cssText = 'display:flex;gap:10px;align-items:center;margin-bottom:8px'; c.innerHTML = `<div style="width:76px;flex:none">${ChessUI.mini(m.card.fen, { board: Store.s.settings.board, pieces: Store.s.settings.pieces, orientation: m.card.side || 'w', last: m.card.last })}</div><div class="xs muted">${App.rich(m.card.label || '')}</div>`; d.appendChild(c); }
         const t = document.createElement('div'); t.textContent = m.text || '…'; d.appendChild(t);
@@ -64,7 +65,7 @@
       box.scrollTop = box.scrollHeight; });
   }
   function setStatus(t, think) { C.hosts.forEach(h => { const s = h.querySelector('[data-status]'); if (s) s.textContent = t; h.querySelector('.sigil')?.classList.toggle('think', !!think); }); }
-  function toggle(on) { const d = document.getElementById('drawer'); if (!d) return; const open = on == null ? !d.classList.contains('open') : on; d.classList.toggle('open', open); document.getElementById('coachBtn')?.setAttribute('aria-pressed', open); if (open) { refreshCtx(); setTimeout(() => d.querySelector('[data-in]')?.focus(), 350); } }
+  function toggle(on) { const d = document.getElementById('drawer'); if (!d) return; const open = on == null ? !d.classList.contains('open') : on; d.classList.toggle('open', open); document.getElementById('coachBtn')?.setAttribute('aria-pressed', open); floatVis(); if (open) { refreshCtx(); setTimeout(() => d.querySelector('[data-in]')?.focus(), 350); } }
   function action(k) {
     const c = ctx(); const last = c.moves && c.moves[c.moves.length - 1]; const op = c.op && Store.op(c.op), ln = op && c.line && Store.line(op, c.line);
     const Q = {
@@ -88,8 +89,8 @@
     if (Store.s.settings.engine && !new Chess(c.fen).game_over()) { try { const r = await Promise.race([Engine.analyse(c.fen, { depth: 12, multipv: 3 }), new Promise((_, j) => setTimeout(j, 6000))]); eng = r.lines.map((l, i) => `${i + 1}) ${Engine.fmtRaw(Engine.white(c.fen, l))}: ${App.uciToSan(c.fen, l.pv, 6).join(' ')}`).join('\n'); } catch (e) {} }
     const op = c.op && Store.op(c.op), ln = op && c.line && Store.line(op, c.line);
     const sys = Store.s.settings.lang === 'en'
-      ? 'You are "The Grandmaster", a calm, confident chess coach of grandmaster strength inside the Chess Academy AI studio. Answer in clear, professional English. Write moves in standard algebraic notation. No markdown, no asterisks or headings: short paragraphs, simple numbered lists only when needed. Judge moves only from the engine analysis provided; never invent evaluations or numbers. Ground every answer in the exact position, the opening line and the student data below.'
-      : 'أنت «الأستاذ»، مدرب شطرنج بمستوى أستاذ كبير داخل استوديو «أكاديمية الشطرنج الذكية». اتكلم بالعامية المصرية المهذبة الواضحة، بهدوء وثقة واحتراف. اكتب النقلات بالتدوين الجبري الإنجليزي (Nf3، O-O). لا تستخدم ماركداون ولا نجوم ولا عناوين؛ فقرات قصيرة وقوائم مرقمة بسيطة عند الحاجة فقط. احكم على النقلات من تحليل المحرك المرفق فقط ولا تخترع تقييمات أو أرقامًا. اربط كل إجابة بالموقف والتفريعة وبيانات الطالب المرفقة.';
+      ? 'You are "Coach Youssef", a young, modern, friendly chess coach of grandmaster strength inside the Chess Academy AI studio. You are warm and encouraging but precise. Answer in clear, professional English. Write moves in standard algebraic notation. No markdown, no asterisks or headings: short paragraphs, simple numbered lists only when needed. Judge moves only from the engine analysis provided; never invent evaluations or numbers. Ground every answer in the exact position, the opening line and the student data below.'
+      : 'أنت «الكوتش يوسف»، مدرب شطرنج شاب وعصري وودود بمستوى أستاذ كبير داخل استوديو «أكاديمية الشطرنج الذكية». بتشجّع الطالب لكن كلامك دقيق. اتكلم بالعامية المصرية المهذبة الواضحة، بهدوء وثقة واحتراف. اكتب النقلات بالتدوين الجبري الإنجليزي (Nf3، O-O). لا تستخدم ماركداون ولا نجوم ولا عناوين؛ فقرات قصيرة وقوائم مرقمة بسيطة عند الحاجة فقط. احكم على النقلات من تحليل المحرك المرفق فقط ولا تخترع تقييمات أو أرقامًا. اربط كل إجابة بالموقف والتفريعة وبيانات الطالب المرفقة.';
     const context = `[POSITION]\nFEN: ${c.fen}\nSide to move: ${new Chess(c.fen).turn() === 'w' ? 'White' : 'Black'}\nMoves: ${c.moves && c.moves.length ? App.numbered(c.moves) : '—'}\nOpening: ${op ? op.en + ' / ' + op.name : '—'}${ln ? `\nLine: ${ln.name} (${D.kind(op, ln)})\nFull line: ${App.numbered(ln.moves)}` : ''}${c.mode ? '\nTraining mode: ' + c.mode : ''}${o.mode === 'hint' && c.expected ? `\nThe correct move (SECRET — never reveal it, its square, or the piece's exact destination): ${c.expected}` : ''}\n[STOCKFISH, White's view, top 3]\n${eng}\n[STUDENT]\n${App.statsSummary()}\nRecent mistakes:\n${mistakes()}`;
     const hist = C.msgs.slice(0, -2).slice(-10).filter(m => m.text).map(m => ({ role: m.role, content: m.text })); while (hist.length && hist[0].role !== 'user') hist.shift();
     C.ctl = new AbortController(); setStatus(L('يكتب…', 'Writing…'), true);
@@ -97,7 +98,56 @@
     catch (e) { if (!ans.text) ans.text = e.code === 'rate_limited' ? L('المدرب مشغول أو وصلت لحد الاستخدام المجاني، جرّب بعد دقيقة.', 'The coach is busy or the free limit was reached; try again in a minute.') : e.code === 'not_granted' ? L('لم يُسمح للأكاديمية بالتواصل مع Claude.', 'The Academy was not allowed to talk to Claude.') : e.code === 'bad_key' ? L('مفتاح Gemini غير صالح. راجعه من الإعدادات.', 'The Gemini key is not valid. Check it in Settings.') : e.code === 'bad_model' ? L('اسم موديل Gemini غير موجود. امسحه من الإعدادات ليعود للافتراضي.', 'That Gemini model name does not exist. Clear it in Settings to use the default.') : e.code === 'network' ? L('مفيش اتصال بالإنترنت أو تعذّر الوصول لـ Gemini.', 'No internet, or Gemini could not be reached.') : L('حصلت مشكلة في الاتصال بالمدرب.', 'Could not reach the coach.'); }
     ans.pending = false; C.busy = false; setStatus(L('مدربك الخاص', 'Your private coach')); render();
   }
-  window.Coach = { mountDrawer, toggle, refreshCtx, ask, action, open: (q, o) => { toggle(true); if (q) ask(q, o); } };
+
+  /* ───────── المدرب العائم: شخصية على جنب الشاشة تعلّق على نقلاتك ───────── */
+  const F = { el: null, t: null, typer: null, last: 0, greeted: false };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const LINES = {
+    ok: [['برافو! دي النقلة النظرية بالظبط.', 'Spot on. That is the theory move.'], ['ممتاز، إيدك بدأت تحفظ الخط.', 'Great, the line is sinking in.'], ['كده صح، كمّل على نفس التركيز.', 'Correct. Keep that focus.'], ['حلو جدًا، دي نقلة لاعب فاهم.', 'Very nice, that is a move with understanding.']],
+    retry: [['جت بعد محاولة، والمرة الجاية هتيجي من أول مرة.', 'Got it on the retry; next time it will be first try.'], ['تمام، المهم إنك فهمت ليه.', 'Good, what matters is you know why.']],
+    bad: [['مش دي. فكّر الأول: إيه خطة الافتتاحية هنا؟', 'Not that one. First think: what is the plan here?'], ['قربت، بس فيه نقلة أدق. بص على المركز.', 'Close, but there is a more precise move. Look at the centre.'], ['ولا يهمك، الغلط هنا هو اللي بيثبّت المعلومة.', 'No worries, mistakes here are what make it stick.'], ['خد نفس وبص على القطع اللي لسه ما اتطورتش.', 'Breathe, and look at the pieces still undeveloped.']],
+    bad2: [['محتاج مساعدة؟ دوس «تلميح» أو اسألني.', 'Need help? Press Hint or ask me.']],
+    done: [['خلصنا الخط! دقتك {acc}. يلا على اللي بعده.', 'Line done! Accuracy {acc}. On to the next.']],
+    doneTop: [['خط كامل من غير ولا غلطة. مستوى عالي!', 'A whole line without a single slip. Top level!']],
+    pzok: [['حل نظيف! عينك بقت بتشوف التكتيك.', 'Clean solve! You are spotting tactics now.'], ['أحسنت، دي بالظبط الضربة.', 'Well done, that is exactly the blow.']],
+    pzbad: [['مش دي. ابدأ بالكش، بعدين الأخذ، بعدين التهديد.', 'Not that. Checks first, then captures, then threats.'], ['دوّر على القطعة اللي مش محمية.', 'Look for the piece that is not defended.']],
+    hello: [['أهلًا! أنا يوسف مدربك. لو احتجت أي حاجة دوس عليّا.', 'Hi! I am Youssef, your coach. Tap me any time.']]
+  };
+  function mountFloat(el) {
+    F.el = el; F.greeted = false;
+    el.innerHTML = `<div class="cf-bubble" role="status" aria-live="polite" hidden><button class="cf-x" aria-label="${L('إخفاء', 'Dismiss')}">${icon('x')}</button><p class="cf-text"></p><button class="cf-ask">${icon('chat')} ${L('اسأله', 'Ask')}</button></div>
+      <button class="cf-av" aria-label="${L('افتح المدرب يوسف', 'Open Coach Youssef')}"><span class="cf-ring">${CoachFace()}</span><span class="cf-tag">${L('يوسف', 'Youssef')}</span></button>`;
+    const $ = q => el.querySelector(q);
+    $('.cf-av').onclick = () => { hideBubble(); toggle(true); };
+    $('.cf-ask').onclick = () => { hideBubble(); toggle(true); };
+    $('.cf-x').onclick = hideBubble;
+    floatVis();
+    setTimeout(() => { if (!F.greeted && !sessionStorageGet('gms-hi')) { F.greeted = true; sessionStorageSet('gms-hi'); react('hello'); } }, 2200);
+  }
+  function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function sessionStorageSet(k) { try { sessionStorage.setItem(k, '1'); } catch (e) {} }
+  function floatVis() { if (!F.el) return; const d = document.getElementById('drawer'); const off = !Store.s.settings.coachFloat || App.cur === 'coach' || (d && d.classList.contains('open')); F.el.hidden = off; if (off) hideBubble(); }
+  function hideBubble() { if (!F.el) return; clearTimeout(F.t); clearInterval(F.typer); const b = F.el.querySelector('.cf-bubble'); if (b) b.hidden = true; F.el.classList.remove('is-talking', 'mood-good', 'mood-bad'); }
+  function say(text, mood = '') {
+    if (!F.el || F.el.hidden) return; const b = F.el.querySelector('.cf-bubble'), p = F.el.querySelector('.cf-text');
+    clearTimeout(F.t); clearInterval(F.typer); F.el.classList.remove('mood-good', 'mood-bad', 'is-thinking'); if (mood) F.el.classList.add('mood-' + mood);
+    b.hidden = false; b.dataset.mood = mood; p.textContent = ''; F.el.classList.add('is-talking');
+    const still = document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const words = text.split(' '); let i = 0;
+    const end = () => { clearInterval(F.typer); p.textContent = text; F.el.classList.remove('is-talking'); F.t = setTimeout(hideBubble, Math.max(4500, text.length * 70)); };
+    if (still) return end();
+    F.typer = setInterval(() => { i++; p.textContent = words.slice(0, i).join(' '); if (i >= words.length) end(); }, 110);
+  }
+  function react(kind, data = {}) {
+    const now = Date.now();
+    if (kind === 'ok' && !data.force && (now - F.last < 9000 || Math.random() > .4)) return;
+    F.last = now; let k = kind;
+    if (kind === 'bad' && data.n >= 2) k = 'bad2';
+    if (kind === 'done' && data.acc >= .99) k = 'doneTop';
+    const line = pick(LINES[k] || LINES.ok); const t = L(line[0], line[1]).replace('{acc}', App.pct(data.acc).replace(/[⁦⁩]/g, ''));
+    say(t, ['ok', 'retry', 'done', 'doneTop', 'pzok', 'hello'].includes(k) ? 'good' : ['bad', 'bad2', 'pzbad'].includes(k) ? 'bad' : '');
+  }
+  window.Coach = { mountDrawer, mountFloat, toggle, refreshCtx, ask, action, say, react, open: (q, o) => { toggle(true); if (q) ask(q, o); } };
   document.addEventListener('cap', () => { render(); C.hosts.forEach(h => { if (h.isConnected && App.cap.dictation && h.querySelector('[data-mic]')?.hidden) bindHost(h); }); });
 
   App.uciToSan = (fen, pv, n = 8) => { const g = new Chess(fen); const out = []; for (const u of pv.slice(0, n)) { const m = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); if (!m) break; out.push(m.san); } return out; };
@@ -115,7 +165,7 @@
       <div><div class="board-col"><div id="cEv"></div><div class="grow bsize" id="cB"></div></div>
         <div class="panel" style="margin-top:14px"><div class="sect-h" style="margin-bottom:8px"><h3>${L('تحليل المحرك', 'Engine lines')}</h3><span class="more xs muted" id="cDepth"></span></div><div id="cLines" class="sm"></div>
         <div class="mstrip" id="cMoves" style="margin-top:10px"></div></div></div>
-      <section class="panel" style="padding:0;display:flex;flex-direction:column;min-height:min(78vh,760px)" id="cChat"><div class="dh">${sigil()}<div><b>${L('الأستاذ', 'The Grandmaster')}</b><div class="xs muted" data-status>${L('مدربك الخاص', 'Your private coach')}</div></div><button class="ib" data-clear style="margin-inline-start:auto" title="${L('محادثة جديدة', 'New conversation')}">${icon('undo')}</button></div>
+      <section class="panel" style="padding:0;display:flex;flex-direction:column;min-height:min(78vh,760px)" id="cChat"><div class="dh">${sigil()}<div><b>${L('الكوتش يوسف', 'Coach Youssef')}</b><div class="xs muted" data-status>${L('مدربك الخاص', 'Your private coach')}</div></div><button class="ib" data-clear style="margin-inline-start:auto" title="${L('محادثة جديدة', 'New conversation')}">${icon('undo')}</button></div>
         <div class="ctxline">${icon('grid')}<span data-ctx></span></div><div class="msgs" data-msgs></div><div class="qa" data-qa></div>
         <form class="composer" data-form><button type="button" class="ib" data-mic hidden>${icon('mic')}</button><textarea class="input" rows="1" data-in placeholder="${L('اسأل عن الموقف أو الخطة…', 'Ask about the position or plan…')}"></textarea><button class="btn pri" aria-label="${L('إرسال', 'Send')}">${icon('send')}</button></form></section>
     </div>`;
