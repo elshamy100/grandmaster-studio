@@ -63,19 +63,19 @@
     const ideas = D.f(op, 'ideas') || [], plans = D.f(op, 'plans') || [], mist = D.f(op, 'mistakes') || [];
     add(L(`أهلًا${name ? ' يا ' + name : ''}! أنا يوسف، والنهارده هنتعلم مع بعض ${D.name(op)}.`, `Hi${name ? ' ' + name : ''}! I'm Youssef, and today we're learning the ${D.name(op)} together.`), 0, { part: 'intro' });
     add(D.f(op, 'summary'), 0, { part: 'intro' });
-    if (D.f(op, 'history')) add(L('شوية تاريخ: ', 'A bit of history: ') + D.f(op, 'history'), 0, { part: 'intro' });
+    if (D.f(op, 'history')) add(L('حتة تاريخ صغيرة: ', 'A bit of history: ') + D.f(op, 'history'), 0, { part: 'intro' });
     if (ideas.length) add(L('خلّي في دماغك الأفكار دي: ', 'Keep these ideas in mind: ') + ideas[0], 0, { part: 'ideas' });
-    ideas.slice(1).forEach((x, i) => add((i === ideas.length - 2 ? L('وأخيرًا: ', 'And finally: ') : L('كمان: ', 'Also: ')) + x, 0, { part: 'ideas' }));
+    ideas.slice(1).forEach((x, i) => add((i === ideas.length - 2 ? L('وآخر حاجة: ', 'And finally: ') : L('كمان: ', 'Also: ')) + x, 0, { part: 'ideas' }));
     add(L(`هتلعب ${T2(D.SIDE[op.side])}، والتفريعة اللي هنشتغل عليها اسمها «${D.ln(op, line)}». ركّز معايا على الرقعة.`, `You'll play ${T2(D.SIDE[op.side])}, and our line is "${D.ln(op, line)}". Watch the board with me.`), 0, { part: 'line' });
     const mine = p => (p % 2 === 0) === (op.side === 'w');
     mv.forEach((s, i) => { const m = g.move(s); if (!m) return;
       const note = D.note(op, line, i); const num = Math.floor(i / 2) + 1;
-      const lead = mine(i) ? L(['إنت تلعب', 'نقلتك', 'دورك، العب'][i % 3], ['You play', 'Your move', 'Now you play'][i % 3]) : L(['الخصم يرد بـ', 'الرد المعتاد', 'الخصم بيلعب'][i % 3], ['The opponent replies', 'The usual reply is', 'The opponent plays'][i % 3]);
-      const kind = (line.kind === 'trap' || line.kind === 'mistake') && line.err === i ? L(' (انتبه: دي الغلطة!)', ' (careful: this is the mistake!)') : '';
+      const lead = mine(i) ? L(['دلوقتي إنت تلعب', 'وهنا نقلتك', 'دورك، العب'][i % 3], ['You play', 'Your move', 'Now you play'][i % 3]) : L(['والخصم هيرد بـ', 'والرد المشهور هنا', 'الخصم بيلعب'][i % 3], ['The opponent replies', 'The usual reply is', 'The opponent plays'][i % 3]);
+      const kind = (line.kind === 'trap' || line.kind === 'mistake') && line.err === i ? L(' (خلّي بالك: هي دي الغلطة!)', ' (careful: this is the mistake!)') : '';
       add(`${lead} ${s}${kind}. ${note || App.describe(m, g)}`, i + 1, { part: 'moves', san: s, cap: `${num}${i % 2 ? '…' : '.'} ${s}`, from: m.from, to: m.to, mine: mine(i) });
     });
-    if (plans.length) add(L('بعد ما الافتتاحية تخلص، خطتك: ', 'Once the opening is over, your plan: ') + plans.slice(0, 2).join(L('، وكمان ', ', and also ')), mv.length, { part: 'outro' });
-    if (mist.length) add(L('واحذر من الغلطة دي: ', 'And watch out for this mistake: ') + mist[0], mv.length, { part: 'outro' });
+    if (plans.length) add(L('بعد ما الافتتاحية تخلص، خطتك ببساطة: ', 'Once the opening is over, your plan: ') + plans.slice(0, 2).join(L('، وكمان ', ', and also ')), mv.length, { part: 'outro' });
+    if (mist.length) add(L('وخلّي بالك من الغلطة دي: ', 'And watch out for this mistake: ') + mist[0], mv.length, { part: 'outro' });
     add(L('كده فهمت الفكرة. يلا دلوقتي دورك: هنلعبها مع بعض، وأنا هوريك كل نقلة.', "That's the idea. Now it's your turn: we'll play it together and I'll show you every move."), mv.length, { part: 'outro', last: true });
     return steps;
   }

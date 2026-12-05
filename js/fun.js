@@ -52,7 +52,7 @@
     if (!ok) { if (combo >= 3) float(L('💔 السلسلة انقطعت', '💔 Streak broken'), el, 'bad'); combo = 0; FX.chip(); return 0; }
     combo++; Store.s.bestCombo = Math.max(Store.s.bestCombo || 0, combo); FX.chip();
     if ([3, 5, 10, 15, 20, 30].includes(combo)) { burst(combo >= 10 ? ['🔥', '⚡', '💥'] : ['🔥'], combo >= 10 ? 26 : 14, el && (r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(el.getBoundingClientRect()));
-      window.Coach && Coach.say(combo >= 10 ? L(`🏆 ${combo} ورا بعض؟! ده مش تدريب، ده عرض 🎆`, `🏆 ${combo} in a row?! That's not training, that's a show 🎆`) : L(`🔥 ${combo} نقلات صح ورا بعض! حد يوقفه ده 😄`, `🔥 ${combo} correct in a row! Someone stop this player 😄`), combo >= 10 ? 'celebrating' : 'hype'); xp(combo, el); }
+      window.Coach && (combo >= 10 ? Coach.react('beast') : combo >= 5 && Math.random() < .5 ? Coach.react('brill') : Coach.say(combo >= 10 ? L(`🏆 ${combo} ورا بعض؟! ده مش تدريب، ده عرض 🎆`, `🏆 ${combo} in a row?! That's not training, that's a show 🎆`) : L(`🔥 ${combo} نقلات صح ورا بعض! حد يوقفه ده 😄`, `🔥 ${combo} correct in a row! Someone stop this player 😄`), combo >= 10 ? 'celebrating' : 'hype')); xp(combo, el); }
     return combo;
   }
   /* ───────── مسار التفريعة: موجَّه ← استرجاع ← ضد الخصم ← امتحان ← معصوب العينين ───────── */

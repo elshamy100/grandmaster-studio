@@ -85,7 +85,7 @@
   function blitz(seed, challenge) {
     seed = seed || Math.floor(Math.random() * 1e9); const r = rng(seed); const order = shuf(positions(false), r);
     App.drill({ title: L('بليتز الافتتاحيات', 'Opening Blitz'), kicker: '⚡ 60 ' + L('ثانية', 'seconds'), time: 60, kind: 'blitz', intro: challenge ? L(`${challenge.n || 'صاحبك'} عمل ${challenge.s}. اكسره! 🔥`, `${challenge.n || 'Your friend'} scored ${challenge.s}. Beat it! 🔥`) : L('أكبر عدد نقلات صح في دقيقة!', 'Most correct moves in a minute!'),
-      tasks: k => order[k % order.length], onEnd: st => { const prev = Store.s.blitzBest || 0; const rec = st.score > prev; if (rec) Store.s.blitzBest = st.score; Store.save();
+      tasks: k => order[k % order.length], onEnd: st => { const prev = Store.s.blitzBest || 0; const rec = st.score > prev; if (rec) Store.s.blitzBest = st.score; Store.save(); if (st.score >= 15) setTimeout(() => Coach.react('beast'), 600);
         const link = shareBase() + '#play-ch' + encode({ s: st.score, n: Store.s.settings.name || '', seed });
         const vs = challenge ? (st.score > challenge.s ? L(`🏆 كسبت ${challenge.n || 'صاحبك'}! (${st.score} ضد ${challenge.s})`, `🏆 You beat ${challenge.n || 'your friend'}! (${st.score} vs ${challenge.s})`) : st.score === challenge.s ? L('🤝 تعادل!', '🤝 A tie!') : L(`😅 ${challenge.n || 'صاحبك'} لسه متقدم (${challenge.s} ضد ${st.score})`, `😅 ${challenge.n || 'Your friend'} is still ahead (${challenge.s} vs ${st.score})`)) : '';
         return { xp: st.score * 4, good: rec || st.score >= 8, emoji: rec ? '🏆' : '⚡', title: vs || (rec ? L('رقم قياسي جديد! 🎉', 'New record! 🎉') : L('خلص الوقت!', "Time's up!")), sub: L(`أفضل رقم: ${Math.max(prev, st.score)}`, `Best: ${Math.max(prev, st.score)}`),

@@ -89,8 +89,8 @@
     if (Store.s.settings.engine && !new Chess(c.fen).game_over()) { try { const r = await Promise.race([Engine.analyse(c.fen, { depth: 12, multipv: 3 }), new Promise((_, j) => setTimeout(j, 6000))]); eng = r.lines.map((l, i) => `${i + 1}) ${Engine.fmtRaw(Engine.white(c.fen, l))}: ${App.uciToSan(c.fen, l.pv, 6).join(' ')}`).join('\n'); } catch (e) {} }
     const op = c.op && Store.op(c.op), ln = op && c.line && Store.line(op, c.line);
     const sys = Store.s.settings.lang === 'en'
-      ? 'You are "Coach Youssef", a young, modern, friendly chess coach of grandmaster strength inside the GRANDIQ chess academy. You are warm and encouraging but precise. Answer in clear, professional English. Write moves in standard algebraic notation. No markdown, no asterisks or headings: short paragraphs, simple numbered lists only when needed. Judge moves only from the engine analysis provided; never invent evaluations or numbers. Ground every answer in the exact position, the opening line and the student data below.'
-      : 'أنت «الكوتش يوسف»، مدرب شطرنج شاب وعصري وودود بمستوى أستاذ كبير داخل أكاديمية «GRANDIQ» للشطرنج. بتشجّع الطالب لكن كلامك دقيق. اتكلم بالعامية المصرية المهذبة الواضحة، بهدوء وثقة واحتراف. اكتب النقلات بالتدوين الجبري الإنجليزي (Nf3، O-O). لا تستخدم ماركداون ولا نجوم ولا عناوين؛ فقرات قصيرة وقوائم مرقمة بسيطة عند الحاجة فقط. احكم على النقلات من تحليل المحرك المرفق فقط ولا تخترع تقييمات أو أرقامًا. اربط كل إجابة بالموقف والتفريعة وبيانات الطالب المرفقة.';
+      ? 'You are "Coach Youssef", a young Egyptian chess coach of grandmaster strength at the GRANDIQ academy. You are warm, funny and precise: drop a short, kind joke when the student blunders, plays a brilliant move or is on fire, then explain the right idea. Answer in clear, professional English. Write moves in standard algebraic notation. No markdown, no asterisks or headings: short paragraphs, simple numbered lists only when needed. Judge moves only from the engine analysis provided; never invent evaluations or numbers. Ground every answer in the exact position, the opening line and the student data below.'
+      : 'أنت «الكوتش يوسف»، مدرب شطرنج مصري شاب بمستوى أستاذ كبير في أكاديمية GRANDIQ. اتكلم بالعامية المصرية الطبيعية، زي صاحب شاطر في الشطرنج قاعد جنب صاحبه وبيشرحله: جمل قصيرة وبسيطة، وكلمات زي «بص»، «الفكرة هنا إن»، «عشان»، «كده»، «خلّي بالك». ابعد خالص عن الفصحى والجمل الرسمية. خليك خفيف الدم: ارمي إفيه صغير لما الطالب يغلط غلطة واضحة أو يلعب نقلة جامدة أو مستواه عالي جدًا، بس من غير تريقة جارحة، وبعد الإفيه اشرح الصح على طول. اكتب النقلات بالتدوين الإنجليزي (Nf3، O-O). من غير ماركداون ولا نجوم ولا عناوين؛ فقرات قصيرة، وقوائم مرقمة بسيطة بس لو لازم. احكم على النقلات من تحليل المحرك المرفق بس، وما تألفش أرقام أو تقييمات. اربط كل رد بالموقف والتفريعة وبيانات الطالب.';
     const context = `[POSITION]\nFEN: ${c.fen}\nSide to move: ${new Chess(c.fen).turn() === 'w' ? 'White' : 'Black'}\nMoves: ${c.moves && c.moves.length ? App.numbered(c.moves) : '—'}\nOpening: ${op ? op.en + ' / ' + op.name : '—'}${ln ? `\nLine: ${ln.name} (${D.kind(op, ln)})\nFull line: ${App.numbered(ln.moves)}` : ''}${c.mode ? '\nTraining mode: ' + c.mode : ''}${o.mode === 'hint' && c.expected ? `\nThe correct move (SECRET — never reveal it, its square, or the piece's exact destination): ${c.expected}` : ''}\n[STOCKFISH, White's view, top 3]\n${eng}\n[STUDENT]\n${App.statsSummary()}\nRecent mistakes:\n${mistakes()}`;
     const hist = C.msgs.slice(0, -2).slice(-10).filter(m => m.text).map(m => ({ role: m.role, content: m.text })); while (hist.length && hist[0].role !== 'user') hist.shift();
     C.ctl = new AbortController(); setStatus(L('يكتب…', 'Writing…'), true);
@@ -114,9 +114,17 @@
     pzok: [['🎉 الله ينور! حلّيتها زي الفل.', '🎉 Brilliant! Solved it beautifully.'], ['💥 أيوه بقى! دي بالظبط الضربة.', '💥 Yes! That is exactly the blow.']],
     pzbad: [['🧐 مش دي. ابدأ بالكش، بعدين الأخذ، بعدين التهديد.', '🧐 Not that. Checks first, then captures, then threats.'], ['🔎 دوّر على القطعة اللي مش محمية.', '🔎 Look for the piece that is not defended.']],
     hype: [['🔥 يا سلام! إنت داخل على الأستاذية ولا إيه؟', '🔥 Wow! Are you heading for the GM title or what?']],
+    joke: [['🎁 يا عم إنت كده بتدّي الخصم عيدية، وإحنا لسه مش في العيد!', "🎁 You're handing out gifts and it's not even a holiday!"], ['😂 النقلة دي لو اتلعبت على القهوة، القهوة كلها هتقوم تسقّف للخصم.', '😂 Play that in a café and the whole café would cheer for your opponent.'],
+      ['🫣 إنت متأكد إن دي نقلتك؟ ولا إيدك اتزحلقت لوحدها؟', '🫣 Was that your move, or did your hand slip on its own?'], ['💌 كده الخصم هيبعتلك جواب شكر وتورتة.', '💌 Your opponent will send you a thank-you card and a cake.'],
+      ['📚😄 النقلة دي مش في الكتاب… ولا في أي كتاب أصلًا.', "📚😄 That move isn't in the book… or in any book."], ['🤦‍♂️ حتى المحرك حط إيده على راسه.', '🤦‍♂️ Even the engine facepalmed.'],
+      ['😅 الفيل مش بيمشي كده يا حبيبي… ولا حتى في الأحلام.', "😅 The bishop doesn't move like that, my friend… not even in dreams."], ['🍵 خد بُق شاي وارجع تاني، الرقعة مش هتهرب.', "🍵 Have a sip of tea and come back, the board isn't going anywhere."]],
+    brill: [['🤯 إيه ده؟! نقلة برلّنت! المحرك نفسه اتخض.', '🤯 What?! A brilliant move! Even the engine flinched.'], ['🕵️ إنت كارلسن متنكّر ولا إيه؟', '🕵️ Are you Carlsen in disguise or what?'],
+      ['🖼️ يا نهار أبيض! دي نقلة تتعلّق في برواز في الصالة.', '🖼️ Oh my! That move deserves a frame on the wall.'], ['📞 لو كاسباروف شاف النقلة دي هيطلب رقمك.', '📞 If Kasparov saw that, he would ask for your number.'], ['💎 دي مش نقلة… دي قصيدة.', "💎 That's not a move… that's poetry."]],
+    beast: [['😂 المستوى ده مش طبيعي… إنت جاي تدرّبني أنا ولا إيه؟', '😂 This level is not normal… are you here to coach me?'], ['🍿 كده كتير عليّا! أنا هقعد أتفرج وخلاص.', "🍿 This is too much! I'll just sit and watch."],
+      ['🤖😅 بطّل بقى! كده المحرك هيحس بالنقص.', "🤖😅 Stop it! You're giving the engine an inferiority complex."], ['😎 ١٠٠٪؟! ده ولا في امتحانات الثانوية.', '😎 100%?! Not even in final exams.'], ['👑 أنا كده هقدّم استقالتي وأسيبلك المكان.', "👑 I'm handing in my resignation, the job is yours."]],
     hello: [['👋 أهلًا! أنا يوسف مدربك. لو احتجت أي حاجة دوس عليّا.', '👋 Hi! I am Youssef, your coach. Tap me any time.'], ['☕ صباح الفل! جاهز نلعب شوية؟', '☕ Morning! Ready to play a bit?']]
   };
-  const STATE_OF = { ok: 'impressed', retry: 'impressed', bad: 'warning', sus: 'suspicious', roast: 'roasting', bad2: 'thinking', done: 'impressed', doneTop: 'celebrating', pzok: 'celebrating', pzbad: 'suspicious', hype: 'hype', hello: 'idle' };
+  const STATE_OF = { joke: 'roasting', brill: 'hype', beast: 'celebrating', ok: 'impressed', retry: 'impressed', bad: 'warning', sus: 'suspicious', roast: 'roasting', bad2: 'thinking', done: 'impressed', doneTop: 'celebrating', pzok: 'celebrating', pzbad: 'suspicious', hype: 'hype', hello: 'idle' };
   const TONE = { impressed: 'good', hype: 'good', celebrating: 'good', good: 'good', warning: 'bad', suspicious: 'bad', bad: 'bad', roasting: 'roast' };
   function mountFloat(el) {
     F.el = el; F.greeted = false;
@@ -147,8 +155,10 @@
     const now = Date.now();
     if (kind === 'ok' && !data.force && (now - F.last < 9000 || Math.random() > .4)) return;
     F.last = now; let k = kind;
-    if (kind === 'bad') k = data.fast ? 'roast' : data.n >= 2 ? 'bad2' : Math.random() < .35 ? 'sus' : 'bad';
-    if (kind === 'done' && data.acc >= .99) k = 'doneTop';
+    if (kind === 'bad') { const r = Math.random(); k = data.n >= 2 ? 'bad2' : data.fast ? (r < .5 ? 'joke' : 'roast') : r < .4 ? 'joke' : r < .6 ? 'sus' : 'bad'; }
+    if (kind === 'pzbad' && Math.random() < .4) k = 'joke';
+    if (kind === 'done' && data.acc >= .99) k = Math.random() < .5 ? 'beast' : 'doneTop';
+    if (kind === 'pzok' && data.fast) k = 'brill';
     const line = pick(LINES[k] || LINES.ok); const t = L(line[0], line[1]).replace('{acc}', App.pct(data.acc).replace(/[\u2066\u2069]/g, ''));
     say(t, STATE_OF[k] || 'idle');
   }
@@ -198,7 +208,7 @@
     $('#cLoad').onclick = () => { const { el: o, close } = App.dlg(L('تحميل موقف', 'Load a position'), `<textarea class="input" dir="ltr" id="ldT" placeholder="FEN / PGN"></textarea><p class="sm badc" id="ldE" style="min-height:22px"></p><button class="btn pri" id="ldOk">${L('تحميل', 'Load')}</button>`);
       o.querySelector('#ldOk').onclick = () => { const v = o.querySelector('#ldT').value.trim(); const t = new Chess(); const ok = v.split('/').length === 8 ? t.load(v) : t.load_pgn(v, { sloppy: true }); if (!ok) { o.querySelector('#ldE').textContent = L('تعذّرت القراءة. تأكد من الصيغة.', 'Could not read it. Check the format.'); return; } g = t; close(); refresh(); }; o.querySelector('#ldT').focus(); };
     bindHost($('#cChat')); refresh(); if (P && P.q) Coach.ask(P.q);
-    const SAMPLE = { idle: 'hello', thinking: 'bad2', impressed: 'ok', hype: 'hype', warning: 'bad', suspicious: 'sus', celebrating: 'pzok', roasting: 'roast' };
+    const SAMPLE = { idle: 'hello', thinking: 'bad2', impressed: 'ok', hype: 'brill', warning: 'bad', suspicious: 'sus', celebrating: 'beast', roasting: 'joke' };
     let ty = null; const demo = (st, speak) => { const av = $('#cfcAv'); const pool = LINES[SAMPLE[st]]; const line = L(...pool[Math.floor(Math.random() * pool.length)]); coachState(av, st); av.classList.add('is-talking');
       $('#cfcChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === st)); const box = $('#cfcSay'); const w = line.split(' '); let i = 0; clearInterval(ty);
       ty = setInterval(() => { i++; box.textContent = w.slice(0, i).join(' '); if (i >= w.length) { clearInterval(ty); setTimeout(() => av.classList.remove('is-talking'), 300); } }, 95);

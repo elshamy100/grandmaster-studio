@@ -27,12 +27,15 @@
     let myT0 = Date.now();
     const oppName = () => opponent ? `${opp.emoji} ${esc(opp.name)}` : `${LEVELS[lvl].emoji} Stockfish · ${App.T2([LEVELS[lvl].ar, LEVELS[lvl].en])} <span class="muted xs num">${LEVELS[lvl].elo}</span>`;
     function draw(m) { b.position(g.fen(), App.posMarks(g, m)); const h = g.history(); $('#mMoves').innerHTML = App.moveList([...pre, ...h], pre.length + h.length - 1); $('#mMoves').scrollTop = 1e6; $('#mOpp').innerHTML = oppName(); }
-    let lastEval = 0;
-    async function evalPos() { try { const r = await Engine.analyse(g.fen(), { depth: 10 }); if (!r.lines[0]) return null; const v = Engine.white(g.fen(), r.lines[0]); App.setEval($('#mEv'), v); return v; } catch (e) { return null; } }
+    let lastEval = 0, lastBest = null;
+    async function evalPos() { try { const r = await Engine.analyse(g.fen(), { depth: 10 }); if (!r.lines[0]) return null; const v = Engine.white(g.fen(), r.lines[0]); App.setEval($('#mEv'), v); lastBest = g.turn() === side ? r.best : null; return v; } catch (e) { return null; } }
     async function mine(mv) {
-      const m = g.move(mv); if (!m) return; played++; const fast = Date.now() - myT0 < 2500; draw(m); if (end()) return; busy = true; $('#mSt').textContent = L('الخصم بيفكر…', 'Opponent is thinking…'); $('#mAv').parentElement.classList.add('is-thinking');
+      const wasBest = lastBest; const m = g.move(mv); if (!m) return; played++; const fast = Date.now() - myT0 < 2500; const isBest = wasBest && wasBest === m.from + m.to + (m.promotion || ''); draw(m); if (end()) return; busy = true; $('#mSt').textContent = L('الخصم بيفكر…', 'Opponent is thinking…'); $('#mAv').parentElement.classList.add('is-thinking');
       const before = lastEval; const v = await evalPos(); if (v != null) { const s = side === 'w' ? 1 : -1; const drop = (before - v) * s; lastEval = v;
-        if (drop > 250 && fast) say(L(`😏 ${m.san} في ثانيتين؟ الخصم بيقولك شكرًا (${Engine.fmt(v)}). خد وقتك يا بطل.`, `😏 ${m.san} in two seconds? Your opponent says thanks (${Engine.fmt(v)}). Take your time, champ.`), 'roasting');
+        const pick = k => { const P = Coach.LINES[k]; const x = P[Math.floor(Math.random() * P.length)]; return L(x[0], x[1]); };
+        if (isBest && (m.captured || m.san.includes('+')) && drop <= 30 && Math.random() < .6) say(`${pick('brill')} <span class="san">${m.san}</span>`, 'hype');
+        else if (drop > 250 && Math.random() < .45) say(`${pick('joke')} <span class="muted">(${Engine.fmt(v)})</span>`, 'roasting');
+        else if (drop > 250 && fast) say(L(`😏 ${m.san} في ثانيتين؟ الخصم بيقولك شكرًا (${Engine.fmt(v)}). خد وقتك يا بطل.`, `😏 ${m.san} in two seconds? Your opponent says thanks (${Engine.fmt(v)}). Take your time, champ.`), 'roasting');
         else if (drop > 250) say(L(`😬 النقلة ${m.san} ضيّعت كتير (${Engine.fmt(v)}). شوف لو فيه تهديد.`, `😬 ${m.san} lost a lot (${Engine.fmt(v)}). Look for threats.`), 'warning');
         else if (drop > 120) say(L(`🧐 ${m.san}؟ مممم… مش أحسن حاجة (${Engine.fmt(v)}).`, `🧐 ${m.san}? Hmm… not the best (${Engine.fmt(v)}).`), 'suspicious');
         else if (drop < -150) say(L(`🔥 ${m.san}! يا سلام، دي نقلة كبار.`, `🔥 ${m.san}! Now that's a grown-up move.`), 'hype'); else say(L(`👍 ${m.san}. كمّل.`, `👍 ${m.san}. Carry on.`)); }
@@ -50,7 +53,7 @@
       g.header('Event', title || 'GRANDIQ', 'White', side === 'w' ? (Store.s.settings.name || L('إنت', 'You')) : opp.name, 'Black', side === 'b' ? (Store.s.settings.name || L('إنت', 'You')) : opp.name, 'Result', res === 'draw' ? '1/2-1/2' : (res === 'win') === (side === 'w') ? '1-0' : '0-1'); if (fen) g.header('SetUp', '1', 'FEN', startFen); const pgn = g.pgn();
       $('#mEnd').innerHTML = `<div class="ex-res ${res === 'win' ? 'pass' : ''}"><div class="big">${{ win: '🏆', draw: '🤝', loss: '💪' }[res]}</div><b>${{ win: L('فزت! مبروك', 'You won! Congrats'), draw: L('تعادل محترم', 'A solid draw'), loss: L('خسرت المرة دي', 'Lost this time') }[res]}</b><p class="sm muted">+${pts} XP</p>
         <div class="tags" style="justify-content:center;margin-top:12px"><button class="btn pri" data-a="an">${icon('cpu')} ${L('حلّل الماتش', 'Analyse the game')}</button><button class="btn" data-a="again">${icon('undo')} ${L('ماتش تاني', 'Rematch')}</button><button class="btn ghost" data-a="close">${L('تمام', 'Done')}</button></div></div>`;
-      say({ win: L('🏆 لعبت حلو! الافتتاحية اللي اتعلمتها ادّتك أفضلية.', '🏆 Well played! Your opening prep paid off.'), draw: L('🤝 تعادل كويس ضد المستوى ده.', '🤝 A good draw at this level.'), loss: L('💪 ولا يهمك. حلّل الماتش وشوف فين اتغيّر التقييم.', '💪 No worries. Analyse it and see where the evaluation swung.') }[res], res === 'win' ? 'celebrating' : res === 'loss' ? 'thinking' : 'impressed');
+      if (res === 'win' && lvl >= 4) { const P = Coach.LINES.beast; const x = P[Math.floor(Math.random() * P.length)]; say(L(x[0], x[1]), 'celebrating'); } else say({ win: L('🏆 لعبت حلو! الافتتاحية اللي اتعلمتها ادّتك أفضلية.', '🏆 Well played! Your opening prep paid off.'), draw: L('🤝 تعادل كويس ضد المستوى ده.', '🤝 A good draw at this level.'), loss: L('💪 ولا يهمك. حلّل الماتش وشوف فين اتغيّر التقييم.', '💪 No worries. Analyse it and see where the evaluation swung.') }[res], res === 'win' ? 'celebrating' : res === 'loss' ? 'thinking' : 'impressed');
       $('#mEnd').onclick = e => { const x = e.target.closest('[data-a]'); if (!x) return; const a = x.dataset.a; b.destroy(); close(); onEnd && onEnd(res);
         if (a === 'an') { App.pending = { pgn }; App.go('games'); } if (a === 'again') App.match({ fen, moves, side, level: lvl, title, opponent, onEnd }); };
       return true;

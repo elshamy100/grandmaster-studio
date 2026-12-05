@@ -65,14 +65,14 @@
 
   function describe(m, g) {
     const N = ChessUI.NAMES[lang()]; let t;
-    if (m.flags.includes('k')) t = L('تبييت قصير: الملك يحتمي والطابية تدخل اللعب.', 'Short castling: the king is safe and the rook enters play.');
-    else if (m.flags.includes('q')) t = L('تبييت طويل: الملك إلى الجناح الوزيري والطابية إلى العمود d.', 'Long castling: the king goes queenside and the rook reaches the d-file.');
-    else if (m.captured) t = L(`${N[m.piece]} يأخذ ${N[m.captured]} على ${m.to}.`, `The ${N[m.piece]} captures the ${N[m.captured]} on ${m.to}.`);
-    else if (m.piece === 'p' && 'de'.includes(m.to[0])) t = L(`بيدق مركزي يحتل المساحة على ${m.to}.`, `A central pawn claims space on ${m.to}.`);
-    else if (m.piece === 'p') t = L(`دفع البيدق إلى ${m.to}.`, `Pawn advance to ${m.to}.`);
-    else if ((m.piece === 'n' || m.piece === 'b') && /[18]/.test(m.from[1])) t = L(`تطوير ${N[m.piece]} إلى ${m.to}.`, `Develops the ${N[m.piece]} to ${m.to}.`);
-    else t = L(`${N[m.piece]} ينتقل إلى ${m.to}.`, `The ${N[m.piece]} moves to ${m.to}.`);
-    if (g && g.in_checkmate()) t += L(' كش مات.', ' Checkmate.'); else if (m.san.includes('+')) t += L(' مع كش.', ' With check.');
+    if (m.flags.includes('k')) t = L('تبييت قصير: الملك بيستخبى في الركن والطابية بتدخل اللعب.', 'Short castling: the king is safe and the rook enters play.');
+    else if (m.flags.includes('q')) t = L('تبييت طويل: الملك بيروح ناحية الوزير والطابية بتقعد على العمود d.', 'Long castling: the king goes queenside and the rook reaches the d-file.');
+    else if (m.captured) t = L(`ال${N[m.piece]} بياخد ال${N[m.captured]} اللي على ${m.to}.`, `The ${N[m.piece]} captures the ${N[m.captured]} on ${m.to}.`);
+    else if (m.piece === 'p' && 'de'.includes(m.to[0])) t = L(`بيدق في النص بياخد مساحة على ${m.to}.`, `A central pawn claims space on ${m.to}.`);
+    else if (m.piece === 'p') t = L(`البيدق بيتقدم لـ ${m.to}.`, `Pawn advance to ${m.to}.`);
+    else if ((m.piece === 'n' || m.piece === 'b') && /[18]/.test(m.from[1])) t = L(`بنطلّع ال${N[m.piece]} على ${m.to}، تطوير طبيعي.`, `Develops the ${N[m.piece]} to ${m.to}.`);
+    else t = L(`ال${N[m.piece]} بيتحرك لـ ${m.to}.`, `The ${N[m.piece]} moves to ${m.to}.`);
+    if (g && g.in_checkmate()) t += L(' وكش مات!', ' Checkmate.'); else if (m.san.includes('+')) t += L(' وكمان كش.', ' With check.');
     return t;
   }
   function ring(v, size = 84, sw = 7, label = '', sub = '', color = 'var(--acc)') {

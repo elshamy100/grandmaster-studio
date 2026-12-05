@@ -30,14 +30,14 @@
     const strong = tried.filter(x => x.st.acc >= .85).slice(0, 3), weak = tried.filter(x => x.st.acc < .85).reverse().slice(0, 3);
     const days = Store.perDay(7); const mx = Math.max(1, ...days.map(d => d.n));
     const h = new Date().getHours(); const greet = h < 12 ? L('صباح الخير', 'Good morning') : L('مساء الخير', 'Good evening');
-    const headline = due ? L(`حان وقت مراجعة <em>${due}</em> نقلة قبل أن تُنسى.`, `<em>${due}</em> moves are due before they fade.`) : today >= s.goal ? L('أنجزت هدف اليوم. <em>خطوة إضافية؟</em>', 'Today’s goal is done. <em>One more step?</em>') : L('نقلتك التالية <em>تنتظرك</em> على الرقعة.', 'Your next move is <em>waiting</em> on the board.');
+    const headline = due ? L(`عندك <em>${due}</em> نقلة محتاجة مراجعة قبل ما تتنسي.`, `<em>${due}</em> moves are due before they fade.`) : today >= s.goal ? L('خلّصت هدف النهارده. <em>نزوّد حبة؟</em>', 'Today’s goal is done. <em>One more step?</em>') : L('نقلتك الجاية <em>مستنياك</em> على الرقعة.', 'Your next move is <em>waiting</em> on the board.');
 
     el.innerHTML = `
     <div class="ov">
       <div>
         <div class="greet"><div class="emblem" id="emb"></div><div><div class="kicker">${greet}${s.name ? '، ' + esc(s.name) : ''}</div><div class="sm muted">${L('مستواك', 'Your level')}: <b style="color:var(--ink)">${esc(Store.level().name)}</b></div></div></div>
         <h1>${headline}</h1>
-        <p class="lead muted" style="margin-top:10px">${L('الرقعة المجاورة تعرض موقف تدريب اليوم من ذخيرتك. العب النقلة الصحيحة عليها مباشرة.', 'The board shows today’s training position from your repertoire. Play the right move on it directly.')}</p>
+        <p class="lead muted" style="margin-top:10px">${L('الرقعة اللي جنبك فيها موقف النهارده من ذخيرتك. العب النقلة الصح عليها على طول.', 'The board shows today’s training position from your repertoire. Play the right move on it directly.')}</p>
         <div class="next">
           <div class="goalrow">${ring(Math.min(1, today / s.goal), 78, 7, String(today), L(`من ${s.goal}`, `of ${s.goal}`))}<div><b>${L('هدف التدريب الحالي', 'Current training goal')}</b><p class="sm muted">${L(`${s.goal} نقلة صحيحة يوميًا في التدريب والألغاز.`, `${s.goal} correct moves a day across training and puzzles.`)} ${due ? L(`${due} مستحقة الآن.`, `${due} due now.`) : ''}</p></div></div>
           <div class="row" style="border:0;padding:0"><span class="ico" style="color:var(--acc)">${icon('library')}</span><div><div class="xs muted">${L('افتتاحية اليوم', 'Opening of the day')}</div><a href="#opening-${ood.id}" style="text-decoration:none"><b>${esc(D.name(ood))}</b> <span class="xs muted num">${esc(ood.eco)}</span></a><div class="sm muted">${App.rich(D.f(ood, 'summary'))}</div></div></div>
@@ -61,7 +61,7 @@
       <div class="bwrap">
         <div class="board-col"><div class="grow" id="ovB"></div></div>
         <div class="ov-board-cap"><span class="tag ${dp.op.side === 'w' ? '' : 'steel'}">${L('دورك', 'Your move')} · ${T2(D.SIDE[dp.op.side])}</span><span class="sm muted">${esc(D.name(dp.op))} · ${App.rich(D.ln(dp.op, dp.line))}</span><button class="btn s ghost" id="ovHint" style="margin-inline-start:auto">${icon('bulb')} ${L('تلميح', 'Hint')}</button></div>
-        <div class="fb info" id="ovFb" style="margin-top:12px">${icon('info')}<div>${L('ما النقلة النظرية هنا؟ اسحب القطعة أو انقرها.', 'What is the theory move here? Drag or click a piece.')}</div></div>
+        <div class="fb info" id="ovFb" style="margin-top:12px">${icon('info')}<div>${L('إيه النقلة الصح هنا؟ اسحب القطعة أو دوس عليها.', 'What is the theory move here? Drag or click a piece.')}</div></div>
       </div>
     </div>`;
     const $ = q => el.querySelector(q);
@@ -75,13 +75,13 @@
       if (m.san === dp.expected) { solved = true; const clean = !tried2; Store.lines(dp.op).filter(l => { const x = l.moves.split(' '); return dp.moves.every((y, i) => x[i] === y) && x[dp.ply] === dp.expected; }).forEach(l => Store.grade(dp.op.id, l.id, dp.ply, clean, ms));
         Store.log({ k: 'mv', o: dp.op.id, l: dp.line.id, p: dp.ply, ok: clean ? 1 : 0, ms, m: 'daily' }); if (!Store.inRep(dp.op.id)) Store.s.repertoire.push(dp.op.id); Store.save();
         b.position(g.fen(), App.posMarks(g, m)); b.flash(m.to, 'good'); b.mark({ hint: [] }); Coach.react(clean ? 'ok' : 'retry', { force: true });
-        fb('ok', `${san(m.san)} ${L('صحيحة', 'is correct')}. ${App.rich(D.note(dp.op, dp.line, dp.ply) || App.describe(m, g))}<div class="tags" style="margin-top:10px"><button class="btn s pri" id="go2">${icon('play')} ${L('أكمل الخط في الساحة', 'Continue in the Arena')}</button></div>`);
+        fb('ok', `${san(m.san)} ${L('صح 👌', 'is correct')}. ${App.rich(D.note(dp.op, dp.line, dp.ply) || App.describe(m, g))}<div class="tags" style="margin-top:10px"><button class="btn s pri" id="go2">${icon('play')} ${L('أكمل الخط في الساحة', 'Continue in the Arena')}</button></div>`);
         $('#go2').onclick = () => { App.pending = { o: dp.op.id, l: dp.line.id, mode: step.mode }; App.go('arena'); };
         App.setCtx({ fen: g.fen(), moves: g.history(), op: dp.op.id, line: dp.line.id }); return; }
       g.undo(); b.flash(m.to, 'bad'); if (!tried2) { tried2 = true; Store.lines(dp.op).filter(l => { const x = l.moves.split(' '); return dp.moves.every((y, i) => x[i] === y) && x[dp.ply] === dp.expected; }).forEach(l => Store.grade(dp.op.id, l.id, dp.ply, false, ms)); Store.log({ k: 'mv', o: dp.op.id, l: dp.line.id, p: dp.ply, ok: 0, ms, m: 'daily', pl: m.san }); Store.save(); }
       Coach.react('bad', { n: 1 });
-      fb('bad', `${san(m.san)} ${L('ليست نقلة ذخيرتك هنا. حاول مجددًا أو اطلب تلميحًا.', 'is not your repertoire move here. Try again or ask for a hint.')}`); }
-    $('#ovHint').onclick = () => { if (solved) return; const m = g.move(dp.expected); g.undo(); b.mark({ hint: [m.from] }); fb('info', L(`حرّك ${ChessUI.NAMES.ar[m.piece]} من المربع المضيء.`, `Move the ${ChessUI.NAMES.en[m.piece]} on the highlighted square.`)); };
+      fb('bad', `${san(m.san)} ${L('دي مش النقلة بتاعتنا. جرّب تاني أو خد تلميح.', 'is not your repertoire move here. Try again or ask for a hint.')}`); }
+    $('#ovHint').onclick = () => { if (solved) return; const m = g.move(dp.expected); g.undo(); b.mark({ hint: [m.from] }); fb('info', L(`حرّك ال${ChessUI.NAMES.ar[m.piece]} اللي على المربع المنوّر.`, `Move the ${ChessUI.NAMES.en[m.piece]} on the highlighted square.`)); };
     $('#cont').onclick = () => { App.pending = step; App.go('arena'); }; $('#dailyBtn').onclick = () => App.playGames.daily();
     el.addEventListener('click', e => { const t = e.target.closest('[data-train]'); if (t) { const [o, l] = t.dataset.train.split('|'); App.pending = { o, l, mode: 'guided' }; App.go('arena'); } });
     const emb = $('#emb'); if (!App.lite()) Studio3D.emblem(emb).catch(() => fallbackEmb(emb)); else fallbackEmb(emb);
