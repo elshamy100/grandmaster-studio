@@ -5,8 +5,8 @@
 
   /* ───────── الصوت ─────────
      الأولوية: صوت Claude داخل Claude ← صوت Gemini المصري (لو فيه مفتاح) ← صوت مصري على الجهاز (Shakir/Salma ar-EG) ← أي صوت عربي ← ترجمة بس. */
-  const GTTS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
-  const EG_STYLE = 'اقرا الكلام ده بصوت شاب مصري ودود وخفيف الدم، بلهجة مصرية قاهرية طبيعية (القاف همزة والجيم جيم مصري)، ونبرة مدرب بيشرح لصاحبه:';
+  const GTTS = ['gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview'];
+  const EG_STYLE = 'Say in natural Egyptian Arabic with a Cairo accent, like a warm, playful young Egyptian chess coach chatting with his friend';
   const cache = new Map(); let actx = null, src = null;
   const Voice = {
     kind: null, stopFn: null, gOk: true, gModel: null,
@@ -38,11 +38,11 @@
       const key = lang + '|' + text; if (cache.has(key)) return cache.get(key);
       const models = this.gModel ? [this.gModel] : GTTS; let last = null;
       for (const m of models) {
-        const body = { contents: [{ parts: [{ text: lang === 'en' ? 'Say in a warm, upbeat young coach voice: ' + text : EG_STYLE + '\n' + text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: Store.s.settings.gVoice || 'Puck' } } } } };
+        const body = { contents: [{ parts: [{ text: (lang === 'en' ? 'Say in a warm, upbeat young coach voice' : EG_STYLE) + ': ' + text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: Store.s.settings.gVoice || 'Puck' } } } } };
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': App.Gemini.key() }, body: JSON.stringify(body) });
-        if (r.status === 404) { last = 'bad_model'; continue; } if (!r.ok) { last = r.status === 429 ? 'rate_limited' : 'gemini_' + r.status; if (r.status === 400 || r.status === 403) continue; break; }
+        if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (e) {} last = r.status === 404 ? 'bad_model' : r.status === 429 ? 'rate_limited' : r.status === 401 || /API key/i.test(msg) ? 'bad_key' : 'gemini_' + r.status; this.lastErr = { model: m, status: r.status, msg: msg.slice(0, 160) }; if (last === 'bad_key') break; continue; }
         const j = await r.json(); const d = j.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData; if (!d) { last = 'empty'; continue; }
-        this.gModel = m; const rate = +((d.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000; const out = { b64: d.data, rate }; cache.set(key, out); if (cache.size > 80) cache.delete(cache.keys().next().value); return out;
+        this.gModel = m; this.lastErr = null; const rate = +((d.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000; const out = { b64: d.data, rate }; cache.set(key, out); if (cache.size > 80) cache.delete(cache.keys().next().value); return out;
       }
       throw { code: last || 'gemini_failed' };
     },
@@ -54,7 +54,8 @@
       const k = this.detect(); this.kind = k;
       if (k === 'claude') { const t = App.cap.tts; this.stopFn = () => { try { t.stop(); } catch (e) {} }; return t.speak(text.slice(0, 1990), { voice: Store.s.settings.voice, rate: Math.max(.7, Math.min(1.5, rate)), language: lang === 'en' ? 'en' : undefined }); }
       if (k === 'gemini') { try { const a = await this.geminiAudio(text.slice(0, 1500), lang); return await this.playPCM(a, rate); }
-        catch (e) { if (e && e.code === 'viewer_stopped') throw e; this.gOk = false; App.toast && App.toast(App.L('صوت Gemini مش متاح دلوقتي، هستخدم صوت الجهاز.', 'Gemini voice unavailable, using the device voice.')); setTimeout(() => { this.gOk = true; }, 5 * 60e3); return this.speak(text, { lang, rate }); } }
+        catch (e) { if (e && e.code === 'viewer_stopped') throw e; this.gOk = false; const why = e && e.code === 'rate_limited' ? App.L('خلصت الحصة المجانية للصوت أو صوت Gemini محتاج حساب بفلوس', 'the free voice quota is used up or needs billing') : e && e.code === 'bad_key' ? App.L('المفتاح مش شغال', 'the key is not valid') : App.L('مش متاح دلوقتي', 'it is unavailable right now');
+          App.toast && App.toast(App.L(`⚠️ صوت Gemini المصري مش شغال (${why}). هكمّل بصوت الجهاز مؤقتًا.`, `⚠️ Gemini Egyptian voice failed (${why}). Using the device voice for now.`)); setTimeout(() => { this.gOk = true; }, 5 * 60e3); return this.speak(text, { lang, rate }); } }
       if (k === 'native') { const t = this.native(); if (!t) return Promise.reject({ code: 'none' }); this.stopFn = () => { try { t.stop(); } catch (e) {} };
         if (this.nativeEG == null) { try { const l = await t.getSupportedLanguages(); this.nativeEG = (l.languages || []).some(x => /ar[-_]EG/i.test(x)); } catch (e) { this.nativeEG = false; } }
         return t.speak({ text, lang: lang === 'en' ? 'en-US' : this.nativeEG ? 'ar-EG' : 'ar', rate, pitch: 1, volume: 1, category: 'playback' }); }
@@ -91,12 +92,15 @@
 
   App.spoken = (t, lg) => spoken(t, lg);
   /* ───────── نص الدرس ───────── */
-  function script(op, line) {
+  function script(op, line, ai) {
     const en = App.lang() === 'en'; const name = Store.s.settings.name;
     const mv = line.moves.split(' '); const g = new Chess(); const steps = [];
     const add = (text, ply, extra = {}) => steps.push(Object.assign({ text, ply }, extra));
     const ideas = D.f(op, 'ideas') || [], plans = D.f(op, 'plans') || [], mist = D.f(op, 'mistakes') || [];
     add(L(`أهلًا${name ? ' يا ' + name : ''}! أنا يوسف، والنهارده هنتعلم مع بعض ${D.name(op)}.`, `Hi${name ? ' ' + name : ''}! I'm Youssef, and today we're learning the ${D.name(op)} together.`), 0, { part: 'intro' });
+    if (ai) { (ai.intro || []).forEach(t => add(t, 0, { part: 'intro' })); add(L(`هتلعب ${T2(D.SIDE[op.side])}، والتفريعة اسمها «${D.ln(op, line)}». ركّز معايا على الرقعة.`, `You'll play ${T2(D.SIDE[op.side])}; the line is "${D.ln(op, line)}". Watch the board.`), 0, { part: 'line' });
+      mv.forEach((s, i) => { const m = g.move(s); if (!m) return; const num = Math.floor(i / 2) + 1; add(`${s}. ${ai.moves[i] || D.note(op, line, i) || App.describe(m, g)}`, i + 1, { part: 'moves', san: s, cap: `${num}${i % 2 ? '…' : '.'} ${s}`, from: m.from, to: m.to, mine: (i % 2 === 0) === (op.side === 'w') }); });
+      (ai.outro || []).forEach((t, k, a) => add(t, mv.length, { part: 'outro', last: k === a.length - 1 })); if (!(ai.outro || []).length) add(L('يلا دلوقتي دورك!', 'Your turn now!'), mv.length, { part: 'outro', last: true }); return steps; }
     add(D.f(op, 'summary'), 0, { part: 'intro' });
     if (D.f(op, 'history')) add(L('حتة تاريخ صغيرة: ', 'A bit of history: ') + D.f(op, 'history'), 0, { part: 'intro' });
     if (ideas.length) add(L('خلّي في دماغك الأفكار دي: ', 'Keep these ideas in mind: ') + ideas[0], 0, { part: 'ideas' });
@@ -115,10 +119,37 @@
     return steps;
   }
 
+  /* ───────── درس ذكي: يوسف يكتب الشرح بنفسه بالمصري (Claude أو Gemini) ويتحفظ ───────── */
+  const LS_KEY = (o, l, lg) => `gms-lesson2-${o}-${l}-${lg}`;
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const aiSampler = () => App.cap.sample || (App.Gemini && App.Gemini.key() ? App.Gemini.sample : null);
+  async function aiScript(op, line) {
+    const lg = App.lang() === 'en' ? 'en' : 'ar'; const key = LS_KEY(op.id, line.id, lg); const hit = lsGet(key); if (hit && hit.moves) return hit;
+    const sample = aiSampler(); if (!sample) return null;
+    const mv = line.moves.split(' '); const notes = mv.map((m, i) => `${i}: ${Math.floor(i / 2) + 1}${i % 2 ? '...' : '.'}${m}${D.note(op, line, i) ? ' — ' + D.note(op, line, i) : ''}`).join('\n');
+    const sideAr = op.side === 'w' ? 'الأبيض' : 'الأسود';
+    const prompt = lg === 'en' ? `You are Coach Youssef, a friendly young chess coach. Write a spoken lesson for the ${op.en} — line "${D.ln(op, line)}". The student plays ${op.side === 'w' ? 'White' : 'Black'}.\nMoves (index: move — note):\n${notes}\nIdeas: ${(D.f(op, 'ideas') || []).join(' | ')}\nPlans: ${(D.f(op, 'plans') || []).join(' | ')}\nReturn ONLY JSON: {"intro":["2-3 short sentences"],"moves":["one entry per move index, 1-2 short spoken sentences explaining WHY the move is played, what it attacks or prepares"],"outro":["2 sentences: the plan after the opening and one warning"]}. Exactly ${mv.length} items in "moves". Moves in SAN like Nf3. No markdown.`
+      : `إنت «الكوتش يوسف»، مدرب شطرنج مصري شاب ودمه خفيف. اكتب درس صوتي هيتقري بصوت عالي عن ${D.name(op)}، التفريعة «${D.ln(op, line)}». الطالب بيلعب ب${sideAr}.
+النقلات (رقم: نقلة — ملاحظة):
+${notes}
+أفكار الافتتاحية: ${(D.f(op, 'ideas') || []).join(' | ')}
+الخطط: ${(D.f(op, 'plans') || []).join(' | ')}
+اكتب بالعامية المصرية القاهرية الطبيعية بالظبط زي ما مدرب مصري بيتكلم مع صاحبه وهو قاعد جنبه: جمل قصيرة ومفهومة، وكلمات زي «بص»، «شايف؟»، «الفكرة هنا إن»، «عشان كده»، «خلّي بالك». ممنوع الفصحى خالص (ما تقولش: يقوم، يهدف، حيث، لذلك، إذ، سوف). لكل نقلة اشرح ليه بتتلعب: بتهاجم إيه، بتجهّز لإيه، أو بتمنع إيه. ممكن إفيه صغير كل كام نقلة. اكتب النقلات بالحروف الإنجليزي زي Nf3.
+رجّع JSON بس من غير أي كلام تاني:
+{"intro":["2 أو 3 جمل تعريف بالافتتاحية بأسلوب لطيف"],"moves":["جملة أو جملتين لكل نقلة بالترتيب"],"outro":["جملتين: الخطة بعد الافتتاحية وتحذير من غلطة مشهورة"]}
+لازم "moves" يكون فيها ${mv.length} عنصر بالظبط.`;
+    let txt = ''; await sample([{ role: 'user', content: prompt }], { cache: false, onText: ({ text }) => { txt = text; } }).then(t => { if (typeof t === 'string') txt = t; else if (t && t.text) txt = t.text; });
+    const j = JSON.parse((txt.match(/\{[\s\S]*\}/) || ['{}'])[0]);
+    if (!Array.isArray(j.moves) || j.moves.length < mv.length * .8) throw new Error('bad script');
+    lsSet(key, j); return j;
+  }
+  App.lessonAI = aiScript;
+
   /* ───────── مشغّل الدرس ───────── */
   App.lesson = function (opId, lineId, { onDone } = {}) {
     const op = Store.op(opId), line = Store.line(op, lineId); if (!op || !line) return;
-    const steps = script(op, line); const lang = App.lang() === 'en' ? 'en' : 'ar';
+    let steps = script(op, line); const lang = App.lang() === 'en' ? 'en' : 'ar'; let aiState = aiSampler() ? 'loading' : 'off';
     const s = Store.s.settings; let i = 0, playing = false, tok = 0, sound = s.lessonSound !== false, rate = s.lessonRate || 1;
     const mv = line.moves.split(' ');
     const PART = { intro: L('مقدمة', 'Intro'), ideas: L('الأفكار', 'Ideas'), line: L('التفريعة', 'The line'), moves: L('النقلات', 'Moves'), outro: L('الخطة', 'The plan') };
@@ -130,7 +161,7 @@
           <div class="ls-prog"><i id="lsBar"></i></div>
           <div class="ls-ctl"><button class="ib" id="lsPrev" aria-label="${L('السابق', 'Previous')}">${icon(lang === 'ar' ? 'right' : 'left')}</button><button class="btn pri ls-play" id="lsPlay"></button><button class="ib" id="lsNext" aria-label="${L('التالي', 'Next')}">${icon(lang === 'ar' ? 'left' : 'right')}</button>
             <span class="sepv"></span><button class="ib" id="lsSnd" aria-label="${L('الصوت', 'Sound')}"></button><button class="ib lsrate" id="lsRate" aria-label="${L('السرعة', 'Speed')}"></button></div>
-          <p class="xs muted" id="lsNote" hidden></p>
+          <p class="xs muted" id="lsNote" hidden></p><p class="xs" id="lsAi"></p>
           <button class="btn" id="lsSkip">${icon('swords')} ${L('ابدأ التدريب', 'Start training')}</button></div></div></div>`);
     const $ = q => el.querySelector(q);
     const b = new ChessUI.Board($('#lsB'), Object.assign(App.boardOpts({ orientation: op.side }), { mode: '2d', interactive: false, coords: true }));
@@ -176,6 +207,10 @@
     $('#lsRate').onclick = () => { rate = rate === 1 ? 1.25 : rate === 1.25 ? .85 : 1; s.lessonRate = rate; Store.save(); ui(); };
     $('#lsSkip').onclick = finish;
     show(0, false); ui();
+    const aiNote = t => { const n = $('#lsAi'); if (n) n.innerHTML = t; };
+    if (aiState === 'loading') { coachState($('#lsAv'), 'thinking'); $('#lsPlay').disabled = true; aiNote(`🧠 ${L('يوسف بيحضّرلك شرح مخصوص بالمصري… ثواني', 'Youssef is preparing a custom lesson… a few seconds')}`);
+      aiScript(op, line).then(ai => { if (!el.isConnected) return; if (ai) { steps = script(op, line, ai); i = 0; show(0, false); aiNote(`✨ ${L('شرح يوسف المخصوص جاهز', "Youssef's custom lesson is ready")}`); } }).catch(() => aiNote(`<span class="muted">${L('استخدمت الشرح العادي (ما قدرتش أحضّر شرح مخصوص دلوقتي).', 'Using the standard lesson (could not prepare a custom one now).')}</span>`))
+        .finally(() => { if (!el.isConnected) return; coachState($('#lsAv'), 'idle'); $('#lsPlay').disabled = false; ui(); }); }
   };
   App.lessonSeen = (o, l) => !!Store.s.ach['lesson-' + o + l];
 })();
