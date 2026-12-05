@@ -37,13 +37,13 @@
     async geminiAudio(text, lang, { long = false } = {}) {
       const key = lang + '|' + text; if (cache.has(key)) return cache.get(key);
       if (!long) { const hit = await Pack.clip(text, lang); if (hit) { cache.set(key, hit); return hit; } }
-      const models = this.gModel ? [this.gModel] : GTTS; let last = null;
+      const models = this.gModel ? [this.gModel] : GTTS; let last = null; const gk = App.Gemini.key();
       for (const m of models) {
         // Arabic: send ONLY the Arabic words + languageCode ar-EG. An English style line made the model answer/read in English.
         const sc = { voiceConfig: { prebuiltVoiceConfig: { voiceName: Store.s.settings.gVoice || 'Puck' } } }; if (lang !== 'en' && this.gLang !== false) sc.languageCode = 'ar-EG';
         const body = { contents: [{ role: 'user', parts: [{ text: lang === 'en' ? 'Say in a warm, upbeat young coach voice: ' + text : text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: sc } };
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': App.Gemini.key() }, body: JSON.stringify(body) });
-        if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (e) {} if (r.status === 400 && sc.languageCode && /language/i.test(msg)) { this.gLang = false; return this.geminiAudio(text, lang); } last = r.status === 404 ? 'bad_model' : r.status === 429 ? 'rate_limited' : r.status === 401 || /API key/i.test(msg) ? 'bad_key' : 'gemini_' + r.status; this.lastErr = { model: m, status: r.status, msg: msg.slice(0, 160) }; if (last === 'bad_key' || last === 'rate_limited') break; continue; }
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gk }, body: JSON.stringify(body) });
+        if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (e) {} if (r.status === 400 && sc.languageCode && /language/i.test(msg)) { this.gLang = false; return this.geminiAudio(text, lang); } last = r.status === 404 ? 'bad_model' : r.status === 429 ? 'rate_limited' : r.status === 401 || /API key/i.test(msg) ? 'bad_key' : 'gemini_' + r.status; this.lastErr = { model: m, status: r.status, msg: msg.slice(0, 160) }; if (last === 'rate_limited' && App.Gemini.rotate(gk)) { this.gModel = null; return this.geminiAudio(text, lang, { long }); } if (last === 'bad_key' || last === 'rate_limited') break; continue; }
         const j = await r.json(); const d = j.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData; if (!d) { last = 'empty'; continue; }
         this.gModel = m; this.lastErr = null; const rate = +((d.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000; const out = { b64: d.data, rate }; if (!long) { cache.set(key, out); if (cache.size > 80) cache.delete(cache.keys().next().value); Pack.saveClip(text, lang, out); } return out;
       }
@@ -201,7 +201,7 @@
   const LS_KEY = (o, l, lg) => `gms-lesson2-${o}-${l}-${lg}`;
   const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const aiSampler = () => App.cap.sample || (App.Gemini && App.Gemini.key() ? App.Gemini.sample : null);
+  const aiSampler = () => App.cap.sample || (App.AI && App.AI.list().length ? App.AI.sample : null);
   async function aiScript(op, line) {
     const lg = App.lang() === 'en' ? 'en' : 'ar'; const key = LS_KEY(op.id, line.id, lg); const hit = lsGet(key); if (hit && hit.moves) return hit;
     const sample = aiSampler(); if (!sample) return null;

@@ -10,14 +10,24 @@
   const GK = 'gms-gemini-key', GM = 'gms-gemini-model', GM_DEF = 'gemini-flash-latest';
   const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+  /* أكتر من مفتاح: لما حصة مفتاح تخلص (429) نكمّل بالي بعده تلقائي. الحصة بتتجدد الساعة 8 الصبح بتوقيت جرينتش (نص الليل بتوقيت كاليفورنيا). */
+  const GX = 'gms-gemini-spent';
+  const spent = () => { try { return JSON.parse(localStorage.getItem(GX) || '{}'); } catch (e) { return {}; } };
+  const resetAt = () => { const d = new Date(); const r = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 8)); if (r <= d) r.setUTCDate(r.getUTCDate() + 1); return +r; };
   const Gemini = {
-    key: () => lsGet(GK).trim(), raw: () => lsGet(GM).trim(), model: () => lsGet(GM).trim() || GM_DEF, DEF: GM_DEF,
-    set(key, model) { lsSet(GK, (key || '').trim()); lsSet(GM, (model || '').trim()); render(); },
-    async sample(msgs, { signal, onText } = {}) {
+    keys: () => lsGet(GK).split(/[\s,;]+/).map(x => x.trim()).filter(x => x.length > 20),
+    key() { const ks = Gemini.keys(), sp = spent(), now = Date.now(); return ks.find(k => !(sp[k.slice(-8)] > now)) || ks[0] || ''; },
+    /* علّم المفتاح الحالي إنه خلص، ورجّع true لو فيه مفتاح تاني لسه شغال */
+    rotate(k) { const ks = Gemini.keys(); if (ks.length < 2) return false; const sp = spent(); sp[(k || Gemini.key()).slice(-8)] = resetAt(); try { localStorage.setItem(GX, JSON.stringify(sp)); } catch (e) {} const now = Date.now(); return ks.some(x => !(sp[x.slice(-8)] > now)); },
+    status() { const ks = Gemini.keys(), sp = spent(), now = Date.now(); return { total: ks.length, live: ks.filter(k => !(sp[k.slice(-8)] > now)).length }; },
+    raw: () => lsGet(GM).trim(), model: () => lsGet(GM).trim() || GM_DEF, DEF: GM_DEF,
+    set(key, model) { lsSet(GK, (key || '').trim()); lsSet(GM, (model || '').trim()); try { localStorage.removeItem(GX); } catch (e) {} render(); },
+    async sample(msgs, opts = {}) { const k = Gemini.key(); try { return await Gemini.sample1(msgs, opts, k); } catch (e) { if (e.code === 'rate_limited' && Gemini.rotate(k)) return Gemini.sample(msgs, opts); throw e; } },
+    async sample1(msgs, { signal, onText } = {}, key) {
       const contents = msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
       const fail = code => { const e = new Error(code); e.code = code; return e; };
       let res;
-      try { res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(Gemini.model())}:streamGenerateContent?alt=sse`, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': Gemini.key() }, body: JSON.stringify({ contents, generationConfig: { temperature: .6 } }) }); }
+      try { res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(Gemini.model())}:streamGenerateContent?alt=sse`, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents, generationConfig: { temperature: .6 } }) }); }
       catch (e) { throw fail(e.name === 'AbortError' ? 'aborted' : 'network'); }
       if (!res.ok) throw fail(res.status === 429 ? 'rate_limited' : res.status === 404 ? 'bad_model' : (res.status === 400 || res.status === 401 || res.status === 403) ? 'bad_key' : 'network');
       const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
@@ -28,7 +38,36 @@
     }
   };
   App.Gemini = Gemini;
-  const sampler = () => App.cap.sample || (Gemini.key() ? Gemini.sample : null);
+
+  /* ───── Claude API بمفتاحك (اختياري): أحسن في الشرح بالمصري. مدفوع حسب الاستخدام، مفيهوش صوت. ───── */
+  const CK = 'gms-claude-key', CM = 'gms-claude-model', CM_DEF = 'claude-sonnet-5-5';
+  const Claude = {
+    key: () => lsGet(CK).trim(), model: () => lsGet(CM).trim() || CM_DEF, DEF: CM_DEF,
+    set(key, model) { lsSet(CK, (key || '').trim()); lsSet(CM, (model || '').trim()); render(); },
+    async sample(msgs, { signal, onText } = {}) {
+      const fail = code => { const e = new Error(code); e.code = code; return e; };
+      const sys = msgs.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
+      const messages = msgs.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }));
+      let res; try { res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': Claude.key(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify(Object.assign({ model: Claude.model(), max_tokens: 4000, stream: true, messages }, sys ? { system: sys } : {})) }); }
+      catch (e) { throw fail(e.name === 'AbortError' ? 'aborted' : 'network'); }
+      if (!res.ok) throw fail(res.status === 429 || res.status === 529 ? 'rate_limited' : res.status === 404 ? 'bad_model' : (res.status === 401 || res.status === 403) ? 'bad_key' : res.status === 400 ? 'no_credit' : 'network');
+      const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
+      for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i;
+        while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line.startsWith('data:')) continue;
+          try { const j = JSON.parse(line.slice(5)); if (j.type === 'content_block_delta' && j.delta && j.delta.text) { text += j.delta.text; onText && onText({ text }); } } catch (e) {} } }
+      if (!text) throw fail('empty'); return text;
+    }
+  };
+  App.Claude = Claude;
+  /* الذكاء: Claude نفسه (جوه Claude) ← مفتاح Claude بتاعك ← Gemini بكل مفاتيحه. لو واحد وقع بنكمّل باللي بعده. */
+  const AI = {
+    list: () => [Claude.key() && Claude, Gemini.key() && Gemini].filter(Boolean),
+    async sample(msgs, opts = {}) { let last; for (const p of AI.list()) { try { return await p.sample(msgs, opts); } catch (e) { last = e; if (e.code === 'aborted') throw e; } } throw last || Object.assign(new Error('none'), { code: 'none' }); },
+    name: () => App.cap.sample ? 'Claude' : Claude.key() ? 'Claude API' : Gemini.key() ? 'Gemini' : ''
+  };
+  App.AI = AI;
+  const sampler = () => App.cap.sample || (AI.list().length ? AI.sample : null);
 
   function ctx() { const c = App.ctx || {}; const g = c.fen ? new Chess(c.fen) : new Chess(); return Object.assign({ fen: g.fen(), moves: [], label: L('الوضع الابتدائي', 'Starting position') }, c); }
   function ctxText(c) { const op = c.op && Store.op(c.op), ln = op && c.line && Store.line(op, c.line);
@@ -56,7 +95,7 @@
   function refreshCtx() { floatVis(); const c = ctx(); C.hosts.forEach(h => { if (!h.isConnected) { C.hosts.delete(h); return; } const t = h.querySelector('[data-ctx]'); if (t) t.innerHTML = App.rich(ctxText(c)); const hb = h.querySelector('[data-a=hint]'); if (hb) hb.hidden = !c.expected; }); }
   function render() {
     C.hosts.forEach(h => { if (!h.isConnected) { C.hosts.delete(h); return; } const box = h.querySelector('[data-msgs]'); box.innerHTML = '';
-      if (!C.msgs.length) { const d = document.createElement('div'); d.className = 'msg ai'; d.textContent = L('أهلًا بيك، أنا يوسف مدربك. بشوف معاك الرقعة اللي قدامك وتحليل المحرك وتقدّمك، فاسألني عن أي نقلة أو خطة.', 'Welcome, I am Youssef, your coach. I can see the board in front of you, the engine’s analysis and your progress, so ask me about any move or plan.') + (sampler() ? (App.cap.sample ? '' : L('\n\n(الردود عبر Gemini)', '\n\n(Replies via Gemini)')) : L('\n\nللردود: افتح الأكاديمية داخل Claude، أو ضع مفتاح Gemini المجاني من الإعدادات.', '\n\nFor replies: open the Academy inside Claude, or add a free Gemini key in Settings.')); box.appendChild(d); }
+      if (!C.msgs.length) { const d = document.createElement('div'); d.className = 'msg ai'; d.textContent = L('أهلًا بيك، أنا يوسف مدربك. بشوف معاك الرقعة اللي قدامك وتحليل المحرك وتقدّمك، فاسألني عن أي نقلة أو خطة.', 'Welcome, I am Youssef, your coach. I can see the board in front of you, the engine’s analysis and your progress, so ask me about any move or plan.') + (sampler() ? (App.cap.sample ? '' : L(`\n\n(الردود عبر ${AI.name()})`, `\n\n(Replies via ${AI.name()})`)) : L('\n\nللردود: افتح الأكاديمية داخل Claude، أو ضع مفتاح Gemini المجاني من الإعدادات.', '\n\nFor replies: open the Academy inside Claude, or add a free Gemini key in Settings.')); box.appendChild(d); }
       C.msgs.forEach((m, i) => { const d = document.createElement('div'); d.className = 'msg ' + (m.role === 'user' ? 'me' : 'ai');
         if (m.card) { const c = document.createElement('div'); c.style.cssText = 'display:flex;gap:10px;align-items:center;margin-bottom:8px'; c.innerHTML = `<div style="width:76px;flex:none">${ChessUI.mini(m.card.fen, { board: Store.s.settings.board, pieces: Store.s.settings.pieces, orientation: m.card.side || 'w', last: m.card.last })}</div><div class="xs muted">${App.rich(m.card.label || '')}</div>`; d.appendChild(c); }
         const t = document.createElement('div'); t.textContent = m.text || '…'; d.appendChild(t);
