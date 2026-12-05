@@ -3,32 +3,67 @@
 (function () {
   const { icon, esc, L, T2, san, D } = App;
 
-  /* ───────── الصوت ───────── */
+  /* ───────── الصوت ─────────
+     الأولوية: صوت Claude داخل Claude ← صوت Gemini المصري (لو فيه مفتاح) ← صوت مصري على الجهاز (Shakir/Salma ar-EG) ← أي صوت عربي ← ترجمة بس. */
+  const GTTS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
+  const EG_STYLE = 'اقرا الكلام ده بصوت شاب مصري ودود وخفيف الدم، بلهجة مصرية قاهرية طبيعية (القاف همزة والجيم جيم مصري)، ونبرة مدرب بيشرح لصاحبه:';
+  const cache = new Map(); let actx = null, src = null;
   const Voice = {
-    kind: null, stopFn: null,
+    kind: null, stopFn: null, gOk: true, gModel: null,
+    gemini() { return !!(App.Gemini && App.Gemini.key()) && Store.s.settings.voiceEngine !== 'device' && this.gOk && !App.cap.tts; },
     detect() {
       if (App.cap.tts) return 'claude';
+      if (this.gemini()) return 'gemini';
       const C = window.Capacitor; if (C && C.isNativePlatform && C.isNativePlatform()) return 'native';
       if ('speechSynthesis' in window) return 'web';
       return 'none';
     },
     native() { const C = window.Capacitor; if (!C) return null; try { return C.Plugins.TextToSpeech || (C.registerPlugin && C.registerPlugin('TextToSpeech')); } catch (e) { return null; } },
-    webVoice(lang) { const vs = speechSynthesis.getVoices(); const want = lang === 'en' ? /^en/i : /^ar/i; return vs.find(v => want.test(v.lang) && /EG/i.test(v.lang)) || vs.find(v => want.test(v.lang)) || null; },
+    webVoices(lang) { const vs = speechSynthesis.getVoices(); const want = lang === 'en' ? /^en/i : /^ar/i; return vs.filter(v => want.test(v.lang)); },
+    webVoice(lang) { const vs = this.webVoices(lang); const pick = Store.s.settings.webVoice; if (lang !== 'en' && pick) { const v = vs.find(x => x.name === pick); if (v) return v; }
+      if (lang === 'en') return vs[0] || null; const eg = vs.filter(v => /EG/i.test(v.lang)); return eg.find(v => /shakir/i.test(v.name)) || eg.find(v => /natural|online/i.test(v.name)) || eg[0] || vs.find(v => /natural|online/i.test(v.name)) || vs[0] || null; },
+    isEgyptian(lang) { const k = this.detect(); if (k === 'gemini') return true; if (k === 'web') { const v = this.webVoice(lang); return !!(v && /EG/i.test(v.lang)); } return k === 'native' ? !!this.nativeEG : false; },
+    describe(lang = 'ar') { const k = this.detect(); const L2 = App.L;
+      if (k === 'claude') return L2('صوت Claude (بيقرا الكلام المصري، بس النطق مش مضمون يبقى مصري 100%)', 'Claude voice');
+      if (k === 'gemini') return L2('🇪🇬 صوت Gemini المصري (أحسن اختيار)', '🇪🇬 Gemini Egyptian voice (best)');
+      if (k === 'native') return this.nativeEG ? L2('🇪🇬 صوت الموبايل المصري', '🇪🇬 Phone voice (Egyptian)') : L2('صوت الموبايل العربي (مش مصري). حط مفتاح Gemini عشان صوت مصري.', 'Phone Arabic voice (not Egyptian). Add a Gemini key for an Egyptian voice.');
+      if (k === 'web') { const v = this.webVoice(lang); return v ? (/EG/i.test(v.lang) ? L2(`🇪🇬 ${v.name} (مصري)`, `🇪🇬 ${v.name} (Egyptian)`) : L2(`${v.name} (عربي مش مصري). جرّب متصفح Edge أو حط مفتاح Gemini.`, `${v.name} (Arabic, not Egyptian). Try Edge or add a Gemini key.`)) : L2('مفيش صوت عربي على الجهاز ده', 'No Arabic voice on this device'); }
+      return L2('مفيش صوت متاح', 'No voice available'); },
     async hasVoice(lang) {
-      const k = this.detect(); if (k === 'claude' || k === 'native') return true; if (k !== 'web') return false;
+      const k = this.detect(); if (k === 'claude' || k === 'native' || k === 'gemini') return true; if (k !== 'web') return false;
       if (!speechSynthesis.getVoices().length) await new Promise(r => { speechSynthesis.onvoiceschanged = r; setTimeout(r, 1200); });
       return !!this.webVoice(lang);
     },
-    speak(text, { lang = 'ar', rate = 1 } = {}) {
+    async geminiAudio(text, lang) {
+      const key = lang + '|' + text; if (cache.has(key)) return cache.get(key);
+      const models = this.gModel ? [this.gModel] : GTTS; let last = null;
+      for (const m of models) {
+        const body = { contents: [{ parts: [{ text: lang === 'en' ? 'Say in a warm, upbeat young coach voice: ' + text : EG_STYLE + '\n' + text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: Store.s.settings.gVoice || 'Puck' } } } } };
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': App.Gemini.key() }, body: JSON.stringify(body) });
+        if (r.status === 404) { last = 'bad_model'; continue; } if (!r.ok) { last = r.status === 429 ? 'rate_limited' : 'gemini_' + r.status; if (r.status === 400 || r.status === 403) continue; break; }
+        const j = await r.json(); const d = j.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData; if (!d) { last = 'empty'; continue; }
+        this.gModel = m; const rate = +((d.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000; const out = { b64: d.data, rate }; cache.set(key, out); if (cache.size > 80) cache.delete(cache.keys().next().value); return out;
+      }
+      throw { code: last || 'gemini_failed' };
+    },
+    playPCM({ b64, rate }, speed = 1) { return new Promise((res, rej) => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+      const bin = atob(b64); const n = bin.length >> 1; const buf = actx.createBuffer(1, n, rate); const ch = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+      src = actx.createBufferSource(); src.buffer = buf; src.playbackRate.value = speed; src.connect(actx.destination); src.onended = () => res(); src.start(); this.stopFn = () => { try { src.stop(); } catch (e) {} rej({ code: 'viewer_stopped' }); }; } catch (e) { rej({ code: 'audio' }); } }); },
+    async speak(text, { lang = 'ar', rate = 1 } = {}) {
       const k = this.detect(); this.kind = k;
       if (k === 'claude') { const t = App.cap.tts; this.stopFn = () => { try { t.stop(); } catch (e) {} }; return t.speak(text.slice(0, 1990), { voice: Store.s.settings.voice, rate: Math.max(.7, Math.min(1.5, rate)), language: lang === 'en' ? 'en' : undefined }); }
-      if (k === 'native') { const t = this.native(); if (!t) return Promise.reject({ code: 'none' }); this.stopFn = () => { try { t.stop(); } catch (e) {} }; return t.speak({ text, lang: lang === 'en' ? 'en-US' : 'ar', rate, pitch: 1, volume: 1, category: 'playback' }); }
+      if (k === 'gemini') { try { const a = await this.geminiAudio(text.slice(0, 1500), lang); return await this.playPCM(a, rate); }
+        catch (e) { if (e && e.code === 'viewer_stopped') throw e; this.gOk = false; App.toast && App.toast(App.L('صوت Gemini مش متاح دلوقتي، هستخدم صوت الجهاز.', 'Gemini voice unavailable, using the device voice.')); setTimeout(() => { this.gOk = true; }, 5 * 60e3); return this.speak(text, { lang, rate }); } }
+      if (k === 'native') { const t = this.native(); if (!t) return Promise.reject({ code: 'none' }); this.stopFn = () => { try { t.stop(); } catch (e) {} };
+        if (this.nativeEG == null) { try { const l = await t.getSupportedLanguages(); this.nativeEG = (l.languages || []).some(x => /ar[-_]EG/i.test(x)); } catch (e) { this.nativeEG = false; } }
+        return t.speak({ text, lang: lang === 'en' ? 'en-US' : this.nativeEG ? 'ar-EG' : 'ar', rate, pitch: 1, volume: 1, category: 'playback' }); }
       if (k === 'web') return new Promise((res, rej) => { const v = this.webVoice(lang); if (!v) return rej({ code: 'no_voice' });
         speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = rate;
         u.onend = () => res(); u.onerror = e => rej({ code: e.error || 'error' }); this.stopFn = () => speechSynthesis.cancel(); speechSynthesis.speak(u); });
       return Promise.reject({ code: 'none' });
     },
-    stop() { if (this.stopFn) this.stopFn(); this.stopFn = null; }
+    stop() { if (this.stopFn) { const f = this.stopFn; this.stopFn = null; try { f(); } catch (e) {} } }
   };
   App.Voice = Voice;
   App.say = (text, lang) => { if (!Store.s.settings.commentary) return; const lg = lang || (App.lang() === 'en' ? 'en' : 'ar'); Voice.stop(); Voice.speak(App.spoken(text, lg), { lang: lg, rate: Store.s.settings.lessonRate || 1 }).catch(() => {}); };
@@ -125,6 +160,7 @@
       while (my === tok && i < steps.length) {
         const st = steps[i]; show(i, true); talk(true);
         const said = spoken(st.text, lang);
+        if (sound && Voice.detect() === 'gemini' && steps[i + 1]) Voice.geminiAudio(spoken(steps[i + 1].text, lang), lang).catch(() => {});
         try { if (sound) await Voice.speak(said, { lang, rate }); else await wait(Math.max(1800, said.split(' ').length * 330 / rate)); }
         catch (e) { if (my !== tok) return; if (e && (e.code === 'not_granted' || e.code === 'none' || e.code === 'no_voice')) { sound = false; ui(); await wait(Math.max(1800, said.split(' ').length * 330 / rate)); } else if (e && e.code === 'viewer_stopped') { stop(); return; } else await wait(800); }
         if (my !== tok) return; talk(false); st.done = true;
