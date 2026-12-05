@@ -38,9 +38,11 @@
       const key = lang + '|' + text; if (cache.has(key)) return cache.get(key);
       const models = this.gModel ? [this.gModel] : GTTS; let last = null;
       for (const m of models) {
-        const body = { contents: [{ parts: [{ text: (lang === 'en' ? 'Say in a warm, upbeat young coach voice' : EG_STYLE) + ': ' + text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: Store.s.settings.gVoice || 'Puck' } } } } };
+        // Arabic: send ONLY the Arabic words + languageCode ar-EG. An English style line made the model answer/read in English.
+        const sc = { voiceConfig: { prebuiltVoiceConfig: { voiceName: Store.s.settings.gVoice || 'Puck' } } }; if (lang !== 'en' && this.gLang !== false) sc.languageCode = 'ar-EG';
+        const body = { contents: [{ role: 'user', parts: [{ text: lang === 'en' ? 'Say in a warm, upbeat young coach voice: ' + text : text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: sc } };
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': App.Gemini.key() }, body: JSON.stringify(body) });
-        if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (e) {} last = r.status === 404 ? 'bad_model' : r.status === 429 ? 'rate_limited' : r.status === 401 || /API key/i.test(msg) ? 'bad_key' : 'gemini_' + r.status; this.lastErr = { model: m, status: r.status, msg: msg.slice(0, 160) }; if (last === 'bad_key') break; continue; }
+        if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (e) {} if (r.status === 400 && sc.languageCode && /language/i.test(msg)) { this.gLang = false; return this.geminiAudio(text, lang); } last = r.status === 404 ? 'bad_model' : r.status === 429 ? 'rate_limited' : r.status === 401 || /API key/i.test(msg) ? 'bad_key' : 'gemini_' + r.status; this.lastErr = { model: m, status: r.status, msg: msg.slice(0, 160) }; if (last === 'bad_key') break; continue; }
         const j = await r.json(); const d = j.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData; if (!d) { last = 'empty'; continue; }
         this.gModel = m; this.lastErr = null; const rate = +((d.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000; const out = { b64: d.data, rate }; cache.set(key, out); if (cache.size > 80) cache.delete(cache.keys().next().value); return out;
       }
@@ -57,7 +59,8 @@
         catch (e) { if (e && e.code === 'viewer_stopped') throw e; this.gOk = false; const why = e && e.code === 'rate_limited' ? App.L('خلصت الحصة المجانية للصوت أو صوت Gemini محتاج حساب بفلوس', 'the free voice quota is used up or needs billing') : e && e.code === 'bad_key' ? App.L('المفتاح مش شغال', 'the key is not valid') : App.L('مش متاح دلوقتي', 'it is unavailable right now');
           App.toast && App.toast(App.L(`⚠️ صوت Gemini المصري مش شغال (${why}). هكمّل بصوت الجهاز مؤقتًا.`, `⚠️ Gemini Egyptian voice failed (${why}). Using the device voice for now.`)); setTimeout(() => { this.gOk = true; }, 5 * 60e3); return this.speak(text, { lang, rate }); } }
       if (k === 'native') { const t = this.native(); if (!t) return Promise.reject({ code: 'none' }); this.stopFn = () => { try { t.stop(); } catch (e) {} };
-        if (this.nativeEG == null) { try { const l = await t.getSupportedLanguages(); this.nativeEG = (l.languages || []).some(x => /ar[-_]EG/i.test(x)); } catch (e) { this.nativeEG = false; } }
+        if (this.nativeEG == null) { try { const l = await t.getSupportedLanguages(); const ls = l.languages || []; this.nativeEG = ls.some(x => /ar[-_]EG/i.test(x)); this.nativeAR = !ls.length || ls.some(x => /^ar/i.test(x)); } catch (e) { this.nativeEG = false; this.nativeAR = true; } }
+        if (lang !== 'en' && this.nativeAR === false) { if (!this.warnedAR) { this.warnedAR = true; App.toast && App.toast(App.L('⚠️ موبايلك مفيهوش صوت عربي، فكان هيقرا بالإنجليزي. نزّل العربي من: الإعدادات ← تحويل النص لكلام ← Google ← تثبيت بيانات الصوت ← العربية.', '⚠️ No Arabic voice on this phone. Install Arabic in Settings → Text-to-speech → Google → Install voice data.')); } return Promise.reject({ code: 'no_voice' }); }
         return t.speak({ text, lang: lang === 'en' ? 'en-US' : this.nativeEG ? 'ar-EG' : 'ar', rate, pitch: 1, volume: 1, category: 'playback' }); }
       if (k === 'web') return new Promise((res, rej) => { const v = this.webVoice(lang); if (!v) return rej({ code: 'no_voice' });
         speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = rate;
