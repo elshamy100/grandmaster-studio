@@ -42,7 +42,8 @@
     float('+' + n + ' XP', el || document.querySelector('.xpchip'), 'xp');
     if (after > before) setTimeout(() => { sound('level'); burst(['🏆', '⭐', '🎉', '👑'], 34); const t = FX.title(after);
       Store.notify(L(`🏆 وصلت للمستوى ${after}: ${t}!`, `🏆 You reached level ${after}: ${t}!`));
-      window.Coach && Coach.say(L(`🏆 مبروك! وصلت للمستوى ${after}، لقبك دلوقتي «${t}».`, `🏆 Congrats! Level ${after}, you're now a "${t}".`), 'good'); }, 400);
+      window.Coach && Coach.say(L(`🏆 مبروك! وصلت للمستوى ${after}، لقبك دلوقتي «${t}».`, `🏆 Congrats! Level ${after}, you're now a "${t}".`), 'good');
+      const sc = App.Scenes && Object.values(App.Scenes.SCENES).find(x => x.lvl === after); if (sc) setTimeout(() => App.toast(L(`🔓 اتفتح مشهد جديد: ${sc.emoji} ${sc.ar}`, `🔓 New scene unlocked: ${sc.emoji} ${sc.en}`)), 2500); }, 400);
     Store.save(); FX.chip();
   }
   /* ───────── سلسلة النقلات الصحيحة ───────── */

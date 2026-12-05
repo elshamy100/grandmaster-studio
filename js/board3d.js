@@ -55,14 +55,15 @@
     const R = new T.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .92;
     R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; host.appendChild(R.domElement);
     const scene = new T.Scene(); const cam = new T.PerspectiveCamera(33, 1, .1, 100);
-    scene.add(new T.HemisphereLight(0xfff4e2, 0x141a26, .32));
+    const hemi = new T.HemisphereLight(0xfff4e2, 0x141a26, .32); scene.add(hemi);
     const key = new T.DirectionalLight(0xfff1dc, 1.05); key.position.set(-5, 11, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); key.shadow.bias = -.0008; key.shadow.radius = 4; scene.add(key);
     const rim = new T.DirectionalLight(0x8fa9c4, .35); rim.position.set(6, 5, -7); scene.add(rim);
     const frameMat = new T.MeshStandardMaterial({ color: 0x30291f, roughness: .7 }); const frame = new T.Mesh(new T.BoxGeometry(9.1, .32, 9.1), frameMat); frame.position.y = -.17; frame.receiveShadow = true; scene.add(frame);
     const topMat = new T.MeshStandardMaterial({ roughness: .5, metalness: 0 }); const top = new T.Mesh(new T.PlaneGeometry(8, 8), topMat); top.rotation.x = -Math.PI / 2; top.position.y = .001; top.receiveShadow = true; scene.add(top);
     const marksG = new T.Group(); scene.add(marksG); const arrowsG = new T.Group(); scene.add(arrowsG); const piecesG = new T.Group(); scene.add(piecesG);
     let mats, pcs = {}, raf = 0, anims = [], camT = null; const ray = new T.Raycaster(), v2 = new T.Vector2();
-    const restyle = () => { mats = materials(B.o.pieces); if (topMat.map) topMat.map.dispose(); topMat.map = boardTexture(B.o.board); topMat.needsUpdate = true;
+    const restyle = () => { const sc = window.App && App.Scenes ? App.Scenes.SCENES[App.Scenes.cur()] : null; if (sc) { key.color.set(sc.key); hemi.color.set(sc.hemiSky); hemi.groundColor.set(sc.hemiGround); rim.color.set(sc.rim); R.toneMappingExposure = sc.exp; }
+      mats = materials(B.o.pieces); if (topMat.map) topMat.map.dispose(); topMat.map = boardTexture(B.o.board); topMat.needsUpdate = true;
       frameMat.color.set(B.o.board === 'marble' || B.o.board === 'graphite' ? 0x1a212c : B.o.board === 'tournament' ? 0x2e3826 : B.o.board === 'rosewood' ? 0x46281c : 0x30291f).convertSRGBToLinear();
       Object.values(pcs).forEach(g => { const m = mats[g.userData.p[0]]; g.traverse(o => { if (o.isMesh) o.material = m; }); }); inval(); };
     const camGoal = () => { const s = B.o.orientation === 'w' ? 1 : -1; return new T.Vector3(0, 12.6, 10.2 * s); };

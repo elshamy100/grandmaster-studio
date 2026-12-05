@@ -54,7 +54,7 @@
     o.lines.forEach(l => { let n = root; l.moves.split(' ').forEach((m, i) => { let k = n.kids.find(x => x.san === m);
       if (!k) { k = { san: m, ply: i, kids: [], lines: [], path: [...n.path, m], parent: n }; n.kids.push(k); } k.lines.push(l); n = k; }); });
     const walk = n => { n.kids.forEach(k => { const ks = k.lines.map(l => D.kind(o, l));
-      k.kind = ks.includes('main') ? 'main' : k.lines.some(l => (l.kind === 'trap' || l.kind === 'mistake') && l.err === k.ply) ? k.lines.find(l => l.err === k.ply).kind : ks.every(x => x === 'mistake') ? 'mistake' : ks.every(x => x === 'trap') ? 'trap' : ks.includes('critical') ? 'critical' : (k.ply % 2 === (o.side === 'w' ? 1 : 0) && n.kids.length > 1) ? 'resp' : 'alt';
+      k.kind = ks.includes('main') ? 'main' : ks.every(x => x === 'mine') ? 'mine' : k.lines.some(l => (l.kind === 'trap' || l.kind === 'mistake') && l.err === k.ply) ? k.lines.find(l => l.err === k.ply).kind : ks.every(x => x === 'mistake') ? 'mistake' : ks.every(x => x === 'trap') ? 'trap' : ks.includes('critical') ? 'critical' : (k.ply % 2 === (o.side === 'w' ? 1 : 0) && n.kids.length > 1) ? 'resp' : 'alt';
       walk(k); }); }; walk(root); return root;
   }
   App.buildTree = buildTree;
@@ -70,7 +70,7 @@
     host.innerHTML = `<ul><li>${branch(root, 0)}</li></ul>`;
     host.onclick = e => { const tw = e.target.closest('.tw'); if (tw) { const li = tw.parentElement; li.classList.toggle('fold'); tw.textContent = li.classList.contains('fold') ? '+' : '−'; return; } const b = e.target.closest('.node'); if (b) onPick(b.dataset.p.split(' ')); };
   }
-  const legend = () => `<div class="legend">${['main', 'critical', 'alt', 'resp', 'trap', 'mistake'].map(k => `<span><i class="k-${k}"></i>${T2(D.KIND[k])}</span>`).join('')}</div>`;
+  const legend = () => `<div class="legend">${['main', 'critical', 'alt', 'resp', 'trap', 'mistake', 'mine'].map(k => `<span><i class="k-${k}"></i>${T2(D.KIND[k])}</span>`).join('')}</div>`;
 
   /* ───────── مساحة الدراسة ───────── */
   App.views.opening = function (el, id) {
@@ -112,8 +112,12 @@
         <div><h3 class="acc" style="margin-bottom:6px">${L('الخطط الاستراتيجية', 'Strategic plans')}</h3><ul class="sm" style="margin:0;padding-inline-start:18px">${D.f(o, 'plans').map(x => `<li>${App.rich(x)}</li>`).join('')}</ul></div>
         <div><h3 class="acc" style="margin-bottom:6px">${L('أخطاء شائعة', 'Common mistakes')}</h3><ul class="sm" style="margin:0;padding-inline-start:18px">${D.f(o, 'mistakes').map(x => `<li>${App.rich(x)}</li>`).join('')}</ul></div>
         ${D.f(o, 'games').length ? `<div><h3 class="acc" style="margin-bottom:6px">${L('مباريات نموذجية', 'Model games')}</h3>${D.f(o, 'games').map(g => `<p class="sm"><b>${esc(g.t)}</b><br><span class="muted">${App.rich(g.d)}</span></p>`).join('')}</div>` : ''}</div>`; return; }
-      if (sandbox) { const h = sandbox.history(); box.innerHTML = `<div class="panel" style="display:grid;gap:12px"><span class="tag steel" style="justify-self:start">${icon('pen')} ${L('وضع التجربة', 'Try-it mode')}</span><p class="sm">${L('العب أي نقلة للطرفين وراقب تقييم المحرك. لا يُسجَّل هذا في تقدمك.', 'Play any move for either side and watch the engine. This does not affect your progress.')}</p><div class="sm" id="evalLine">${evalHtml()}</div><div class="mstrip">${h.slice(path.length).map(x => `<span class="san" style="padding:3px 6px">${esc(x)}</span>`).join('')}</div><button class="btn s" id="back">${icon('undo')} ${L('عودة إلى الخط', 'Back to the line')}</button></div>`;
-        box.querySelector('#back').onclick = () => show(false); return; }
+      if (sandbox) { const h = sandbox.history(); box.innerHTML = `<div class="panel" style="display:grid;gap:12px"><span class="tag steel" style="justify-self:start">${icon('pen')} ${L('وضع التجربة', 'Try-it mode')}</span><p class="sm">${L('العب أي نقلة للطرفين وراقب تقييم المحرك. لا يُسجَّل هذا في تقدمك.', 'Play any move for either side and watch the engine. This does not affect your progress.')}</p><div class="sm" id="evalLine">${evalHtml()}</div><div class="mstrip">${h.slice(path.length).map(x => `<span class="san" style="padding:3px 6px">${esc(x)}</span>`).join('')}</div>${h.length > path.length + 1 ? `<div class="cook"><b>🍳 ${L('عجبتك الفكرة؟ احفظها!', 'Like your idea? Save it!')}</b><p class="xs muted">${L('هتتضاف للشجرة كتفريعة من اختراعك وتقدر تتدرب عليها زي أي تفريعة.', 'It joins the tree as your own line and you can train it like any other.')}</p><div style="display:flex;gap:8px;margin-top:8px"><input class="input" id="ckName" maxlength="40" placeholder="${L('سمّيها… مثلًا: هجوم يوسف', 'Name it… e.g. My Attack')}"><button class="btn pri" id="ckSave">💾</button></div></div>` : ''}<button class="btn s" id="back">${icon('undo')} ${L('عودة إلى الخط', 'Back to the line')}</button></div>`;
+        box.querySelector('#back').onclick = () => show(false);
+        const ck = box.querySelector('#ckSave'); if (ck) ck.onclick = async () => { const name = box.querySelector('#ckName').value.trim() || L('فكرتي', 'My idea'); ck.disabled = true; let ev = null; try { const r = await Engine.analyse(sandbox.fen(), { depth: 12 }); if (r.lines[0]) ev = Engine.white(sandbox.fen(), r.lines[0]); } catch (e) {}
+          const c = { id: 'c' + Date.now().toString(36), op: o.id, name, moves: sandbox.history().join(' '), ev, t: Date.now() }; Store.s.custom = [...(Store.s.custom || []), c]; Store.inject(); if (!Store.inRep(o.id)) Store.s.repertoire.push(o.id); Store.save();
+          FX.burst(['🍳', '✨', '💡'], 26); FX.sound('win'); FX.xp(20); const verdict = ev == null ? '' : (o.side === 'w' ? ev : -ev) >= -30 ? L(`المحرك شايفها كويسة (${Engine.fmtRaw(ev)}) 👌`, `The engine likes it (${Engine.fmtRaw(ev)}) 👌`) : L(`المحرك شايفها مخاطرة (${Engine.fmtRaw(ev)})، بس جرّبها! 😄`, `The engine calls it risky (${Engine.fmtRaw(ev)}), but try it! 😄`);
+          Coach.say(L(`🍳 «${name}» اتحفظت! ${verdict}`, `🍳 "${name}" saved! ${verdict}`), 'good'); line = Store.line(o, c.id); path = c.moves.split(' '); show(false); }; return; }
       const g = App.finalGame(path); const n = nodeAt(root, path); const m = g.history({ verbose: true }).slice(-1)[0]; const mv = line.moves.split(' ');
       const nextMv = mv[path.length]; const nextNote = nextMv && D.note(o, line, path.length);
       const parent = n ? n.parent : root; const alts = n ? parent.kids.filter(k => k !== n) : [];
@@ -125,7 +129,8 @@
         ${children.length > 1 ? `<div><h3 style="margin-bottom:6px">${L('البدائل المهمة هنا', 'Important alternatives here')}</h3>${children.map(k => `<button class="row" data-go="${esc(k.path.join(' '))}" style="width:100%;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;text-align:start;padding:8px 0"><span class="san">${esc(k.san)}</span><span class="tag" style="height:22px"><i style="width:8px;height:8px;border-radius:50%" class="k-${k.kind}"></i>${T2(D.KIND[k.kind])}</span><span class="xs muted end">${esc(D.ln(o, k.lines[0]))}</span></button>`).join('')}</div>` : ''}
         ${alts.length ? `<p class="xs muted">${L('بدلًا من هذه النقلة: ', 'Instead of this move: ')}${alts.map(k => `<button class="btn s ghost" data-go="${esc(k.path.join(' '))}" style="min-height:28px;padding:0 6px">${san(k.san)}</button>`).join('')}</p>` : ''}
         <div><h3 style="margin-bottom:4px">${L('تقييم المحرك', 'Engine evaluation')}</h3><div class="sm" id="evalLine">${evalHtml()}</div></div>
-        <div class="tags"><button class="btn s" id="try">${icon('pen')} ${L('جرّب النقلة بنفسك', 'Try it yourself')}</button><button class="btn s ghost" id="ask">${icon('spark')} ${L('اسأل الأستاذ', 'Ask the Grandmaster')}</button></div></div>`;
+        <div class="tags"><button class="btn s" id="try">${icon('pen')} ${L('جرّب النقلة بنفسك', 'Try it yourself')}</button><button class="btn s ghost" id="ask">${icon('spark')} ${L('اسأل الأستاذ', 'Ask the Grandmaster')}</button>${line.custom ? `<button class="btn s ghost" id="delC" style="color:var(--bad)">🗑️ ${L('احذف فكرتي دي', 'Delete my idea')}</button>` : ''}</div></div>`;
+      const dc = box.querySelector('#delC'); if (dc) dc.onclick = () => { Store.s.custom = (Store.s.custom || []).filter(c => c.id !== line.id); Store.inject(); Store.save(); line = o.lines[0]; path = line.moves.split(' ').slice(0, 6); show(false); };
       box.querySelectorAll('[data-go]').forEach(x => x.onclick = () => { path = x.dataset.go.split(' '); line = lineFor(o, path, line); show(); });
       box.querySelector('#try').onclick = () => { sandbox = App.finalGame(path); b.mark({}); info(); App.toast(L('حرّك أي قطعة للطرفين.', 'Move any piece for either side.')); };
       box.querySelector('#ask').onclick = () => Coach.open(L(`اشرح لي الموقف ده في ${D.name(o)} (${D.ln(o, line)}): فكرة آخر نقلة والخطة.`, `Explain this position in the ${D.name(o)} (${D.ln(o, line)}): the idea of the last move and the plan.`));
@@ -143,7 +148,7 @@
   };
 
   /* ───────── استوديو التفريعات ───────── */
-  const KF = { main: true, critical: true, alt: true, resp: true, trap: true, mistake: true };
+  const KF = { main: true, critical: true, alt: true, resp: true, trap: true, mistake: true, mine: true };
   App.views.explorer = function (el, id) {
     let o = Store.op(id) || Store.op(Store.s.lastOpening) || A.openings[0]; let path = o.lines[0].moves.split(' ').slice(0, 4); const live = App.live; const evals = {};
     el.innerHTML = `

@@ -5,8 +5,8 @@
   const DAY = 864e5;
   const defaults = () => ({
     v: 1, updated: 0,
-    settings: { look: 'dark', lang: 'ar', board: 'walnut', pieces: 'wood', speed: 'normal', view3d: false, lite: null, rail: false, coords: true, motion: 'on', engine: true, goal: 20, name: '', voice: 'buttery', dests: true, coachFloat: true, sounds: true, lessonSound: true, lessonRate: 1 },
-    repertoire: [], games: [], srs: {}, puzzles: {}, notes: [], lastOpening: null, lastLine: null, ach: {}, xp: 0, path: {}, bestCombo: 0
+    settings: { look: 'dark', lang: 'ar', board: 'walnut', pieces: 'wood', speed: 'normal', view3d: false, lite: null, rail: false, coords: true, motion: 'on', engine: true, goal: 20, name: '', voice: 'buttery', dests: true, coachFloat: true, sounds: true, lessonSound: true, lessonRate: 1, scene: 'studio', ambience: false },
+    repertoire: [], games: [], srs: {}, puzzles: {}, notes: [], lastOpening: null, lastLine: null, ach: {}, xp: 0, path: {}, bestCombo: 0, custom: []
   });
   const S = {
     s: defaults(), ev: [], db: null, uid: null, synced: false, subs: new Set(), _t: null, _busy: false, _again: false,
@@ -16,7 +16,10 @@
       try { const a = JSON.parse(localStorage.getItem(LS)); if (a && a.v) this.s = merge(defaults(), a); } catch (e) {}
       if (this.s.settings.skin) { delete this.s.settings.skin; delete this.s.settings.tilt; }
       try { const b = JSON.parse(localStorage.getItem(LSE)); if (Array.isArray(b)) this.ev = b; } catch (e) {}
+      this.inject();
     },
+    /* تفريعات «من اختراعي» تُدمج في شجرة الافتتاحية */
+    inject() { A.openings.forEach(o => { o.lines = o.lines.filter(l => !l.custom); }); (this.s.custom || []).forEach(c => { const o = A.openings.find(x => x.id === c.op); if (o) o.lines.push({ id: c.id, name: c.name, moves: c.moves, kind: 'mine', custom: true, notes: {} }); }); },
     async connect() {
       try {
         const db = await window.claude?.use?.('db'); const user = await window.claude?.use?.('user');
@@ -26,7 +29,7 @@
         const [a, b] = await Promise.all([db.doc(`data/users/${id}/state`).get(), db.doc(`data/users/${id}/events`).get()]);
         clearTimeout(timer);
         const remote = a.exists ? a.data() : null; const rev = b.exists ? (b.data().list || []) : null;
-        if (remote && (remote.updated || 0) > (this.s.updated || 0)) { this.s = merge(defaults(), JSON.parse(JSON.stringify(remote))); if (rev) this.ev = rev.slice(); this.local(); this.changed = true; }
+        if (remote && (remote.updated || 0) > (this.s.updated || 0)) { this.s = merge(defaults(), JSON.parse(JSON.stringify(remote))); if (rev) this.ev = rev.slice(); this.local(); this.inject(); this.changed = true; }
         else if (this.s.updated) this.queue();
         this.synced = true;
         if (!this.s.settings.name) { try { const me = await user.me(); if (me && me.name) this.s.settings.name = me.name.split(' ')[0]; } catch (e) {} }
@@ -49,7 +52,7 @@
     },
     log(e) { e.t = Date.now(); this.ev.push(e); if (this.ev.length > 4000) this.ev.splice(0, this.ev.length - 4000); },
     notify(text, kind = 'info') { this.s.notes.unshift({ t: Date.now(), text, kind, read: false }); this.s.notes = this.s.notes.slice(0, 40); },
-    reset() { this.s = defaults(); this.ev = []; this.save(); },
+    reset() { this.s = defaults(); this.ev = []; this.inject(); this.save(); },
 
     /* ───── المحتوى ───── */
     op(id) { return A.openings.find(o => o.id === id); },

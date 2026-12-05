@@ -110,6 +110,29 @@
     App.drill({ title: L('العب زي مورفي: ماتش الأوبرا', 'Play like Morphy: the Opera Game'), kicker: '🎩', kind: 'morphy', tasks, intro: L('خمّن نقلات مورفي واحدة واحدة.', "Guess Morphy's moves one by one."),
       onEnd: st => ({ xp: st.score * 8, emojis: ['🎩', '👑', '✨'], title: st.pct >= .8 ? L('بتفكر زي مورفي! 🎩', 'You think like Morphy! 🎩') : L('مورفي كان سابق عصره 😄', 'Morphy was ahead of his time 😄') }) }); }
 
+  /* ───────── اعرف خصمك (Lichess) ───────── */
+  const MAP = [[/Italian|Giuoco|Two Knights|Evans|Fried Liver/i, 'italian'], [/Ruy Lopez|Spanish|Berlin/i, 'ruy'], [/Sicilian/i, 'najdorf'], [/French/i, 'french'], [/Caro-Kann/i, 'caro'], [/Queen's Gambit|Slav/i, 'qgd'], [/King's Indian/i, 'kid'], [/London/i, 'london'], [/English/i, 'english']];
+  const ourOp = name => { const m = MAP.find(([r]) => r.test(name || '')); return m ? Store.op(m[1]) : null; };
+  function scout() {
+    const { el, close } = App.dlg(L('🔍 اعرف خصمك', '🔍 Scout your opponent'), `<p class="sm muted" style="margin-bottom:10px">${L('اكتب اسم أي لاعب على Lichess. هحلل آخر 80 ماتش ليه وأقولك بيلعب إيه وتحضّر إيه.', 'Enter any Lichess username. I will analyse their last 80 games and tell you what they play and what to prepare.')}</p>
+      <form id="scF" style="display:flex;gap:8px"><input class="input" id="scU" dir="ltr" placeholder="lichess username" autocomplete="off" required><button class="btn pri">${icon('search')}</button></form><div id="scR" style="margin-top:14px"></div>`);
+    const $ = q => el.querySelector(q);
+    $('#scF').onsubmit = async e => { e.preventDefault(); const u = $('#scU').value.trim(); if (!/^[\w-]{2,30}$/.test(u)) return; const R = $('#scR'); R.innerHTML = `<div class="skel" style="height:16px;margin:6px 0"></div><div class="skel" style="height:16px;width:70%"></div><p class="xs muted" style="margin-top:8px">${L('بجيب الماتشات من Lichess…', 'Fetching games from Lichess…')}</p>`;
+      let games = []; try { const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?max=80&opening=true&moves=false&rated=true`, { headers: { Accept: 'application/x-ndjson' } }); if (r.status === 404) throw { code: 'nf' }; if (!r.ok) throw { code: 'net' }; games = (await r.text()).split('\n').filter(Boolean).map(x => { try { return JSON.parse(x); } catch (er) { return null; } }).filter(Boolean); }
+      catch (er) { R.innerHTML = `<p class="fb bad sm">${er && er.code === 'nf' ? L('اللاعب ده مش موجود على Lichess.', 'That player does not exist on Lichess.') : L('تعذّر الوصول لـ Lichess. الميزة دي بتشتغل في الموقع وتطبيق الموبايل، مش جوه Claude.', 'Could not reach Lichess. This works on the website and the mobile app, not inside Claude.')}</p>`; return; }
+      if (!games.length) { R.innerHTML = `<p class="muted sm">${L('مفيش ماتشات مقيّمة.', 'No rated games found.')}</p>`; return; }
+      const agg = { white: {}, black: {} }; let wins = 0;
+      games.forEach(g => { const col = (g.players.white.user || {}).name && g.players.white.user.name.toLowerCase() === u.toLowerCase() ? 'white' : 'black'; const name = (g.opening && g.opening.name || '?').split(':')[0]; agg[col][name] = (agg[col][name] || 0) + 1; if (g.winner === col) wins++; });
+      const block = (col, title) => { const tot = Object.values(agg[col]).reduce((a, b) => a + b, 0); if (!tot) return ''; const top = Object.entries(agg[col]).sort((a, b) => b[1] - a[1]).slice(0, 4);
+        return `<h3 style="margin:12px 0 8px">${title} <span class="xs muted">(${tot})</span></h3>${top.map(([n, c]) => { const op = ourOp(n); return `<div class="row sm" style="padding:7px 0"><span style="min-width:0;flex:1">${esc(n)}</span><b class="num">${Math.round(c / tot * 100)}%</b>${op ? `<button class="btn s" data-prep="${op.id}">🎯 ${esc(D.name(op))}</button>` : ''}</div>`; }).join('')}`; };
+      const favW = Object.entries(agg.white).sort((a, b) => b[1] - a[1])[0], favB = Object.entries(agg.black).sort((a, b) => b[1] - a[1])[0];
+      R.innerHTML = `<div class="fb info"><span class="sigil" style="width:40px;height:40px">${CoachFace()}</span><div>${L(`🔍 ${esc(u)} لعب ${games.length} ماتش وكسب ${Math.round(wins / games.length * 100)}%. بالأبيض بيحب ${esc(favW ? favW[0] : '؟')}، وبالأسود ${esc(favB ? favB[0] : '؟')}. حضّر الافتتاحيات اللي جنبها 🎯.`, `🔍 ${esc(u)} played ${games.length} games and won ${Math.round(wins / games.length * 100)}%. As White they love ${esc(favW ? favW[0] : '?')}, as Black ${esc(favB ? favB[0] : '?')}. Prepare the ones marked 🎯.`)}</div></div>
+        ${block('white', L('لما بيلعب بالأبيض', 'When they play White'))}${block('black', L('لما بيلعب بالأسود', 'When they play Black'))}`;
+      R.onclick = ev => { const x = ev.target.closest('[data-prep]'); if (!x) return; close(); App.go('opening-' + x.dataset.prep); };
+      FX.sound('pop'); Store.log({ k: 'sc' }); };
+    $('#scU').focus();
+  }
+
   /* ───────── البطولة ───────── */
   const TOUR = [
     { id: 'omar', emoji: '🐣', name: ['عمر الصغير', 'Little Omar'], lvl: 1, op: 'italian', line: 'giuoco', opp: 'b', plies: 4, style: ['لسه بيتعلم، بيلعب e5 وبيطوّر بسرعة.', 'Still learning; plays e5 and develops fast.'] },
@@ -139,6 +162,7 @@
         ${card('blitz', '⚡', L('بليتز 60 ثانية', '60-second Blitz'), L('أكبر عدد نقلات صح في دقيقة. وتحدّى صحابك!', 'Most correct moves in a minute. Challenge friends!'), '🏆 ' + (Store.s.blitzBest || 0))}
         ${card('guess', '🕵️', L('إيه الافتتاحية دي؟', 'Name that opening'), L('بص على الموقف وخمّن اسمه.', 'Look at the position and name it.'))}
         ${card('trap', '🪤', L('اقفش الفخ', 'Punish the trap'), L('الخصم غلط غلطة مشهورة. عاقبه!', 'The opponent made a famous blunder. Punish it!'))}
+        ${card('scout', '🔍', L('اعرف خصمك', 'Scout an opponent'), L('حلّل افتتاحيات أي لاعب على Lichess وحضّر ضده.', 'Analyse any Lichess player and prepare against them.'))}
         ${card('morphy', '🎩', L('العب زي مورفي', 'Play like Morphy'), L('خمّن نقلات ماتش الأوبرا 1858.', 'Guess the moves of the 1858 Opera Game.'))}
       </div>
       <section class="tour"><div class="sect-h" style="margin-top:34px"><h2>🏆 ${L('البطولة', 'The Tournament')}</h2><span class="more xs muted">${L(`${Object.keys(ts.wins).length} من ${TOUR.length} انتصارات`, `${Object.keys(ts.wins).length} of ${TOUR.length} wins`)}</span></div>
@@ -147,7 +171,7 @@
           return `<div class="rung ${won ? 'won' : ''} ${open ? '' : 'locked'} ${k === ts.stage ? 'cur' : ''}"><span class="rk num">${k + 1}</span><span class="re">${open ? o.emoji : '🔒'}</span><div class="rb"><b>${T2(o.name)}</b> <span class="xs muted">${App.LEVELS[o.lvl].emoji} ${App.T2([App.LEVELS[o.lvl].ar, App.LEVELS[o.lvl].en])}</span>
             <div class="xs muted">${open ? T2(o.style) : L('اكسب الجولة اللي قبلها', 'Win the previous round')}</div>${open ? `<div class="xs" style="margin-top:4px">🎯 ${L('حضّر', 'Prepare')}: ${esc(D.name(op))} · ${App.rich(D.ln(op, ln))} ${FX.badge(op.id, ln.id)}</div>` : ''}</div>
             ${open ? `<div class="ra"><button class="btn s" data-prep="${k}">📚 ${L('حضّر', 'Prep')}</button><button class="btn s ${won ? '' : 'pri'}" data-tour="${k}">${won ? '🔁' : '⚔️'} ${won ? L('تاني', 'Replay') : L('العب', 'Play')}</button></div>` : ''}</div>`; }).join('')}</div></section>`;
-    el.querySelector('.pgrid').onclick = e => { const x = e.target.closest('[data-g]'); if (!x) return; ({ daily, blitz: () => blitz(), guess: guessGame, trap: trapGame, morphy })[x.dataset.g](); };
+    el.querySelector('.pgrid').onclick = e => { const x = e.target.closest('[data-g]'); if (!x) return; ({ daily, blitz: () => blitz(), guess: guessGame, trap: trapGame, morphy, scout })[x.dataset.g](); };
     el.querySelector('.ladder').onclick = e => { const p = e.target.closest('[data-prep]'), t = e.target.closest('[data-tour]');
       if (p) { const o = TOUR[+p.dataset.prep]; App.pending = { o: o.op, l: o.line, mode: Store.lineStats(Store.op(o.op), Store.line(Store.op(o.op), o.line)).started ? 'recall' : 'guided' }; App.go('arena'); }
       if (t) { const k = +t.dataset.tour; const o = TOUR[k]; const op = Store.op(o.op); Coach.say(L(`${o.emoji} ${T2(o.name)} ${T2(o.style)} خلّي بالك واكسبه! 💪`, `${o.emoji} ${T2(o.name)}: ${T2(o.style)} Stay sharp and win! 💪`), ''); playTour(k, el); } };

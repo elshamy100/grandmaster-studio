@@ -654,3 +654,21 @@ html[dir=rtl] .coachfloat{inset-inline-end:calc(20px + env(safe-area-inset-left)
 .upd .ue{font-size:28px}.upd>div{flex:1;min-width:0}
 @keyframes updin{from{opacity:0;transform:translate(-50%,-14px)}}
 @media (max-width:760px){.upd{top:calc(112px + env(safe-area-inset-top));flex-wrap:wrap}.upd .btn{flex:1}}
+.heatwrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.hmboard{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:10px;overflow:hidden;direction:ltr;box-shadow:var(--sh2)}
+.hm{position:relative;display:grid;place-items:center;font:700 13px var(--fn);color:#fff}
+.hm.l{background:#E8DCC5}.hm.d{background:#78634E}
+.hm::before{content:"";position:absolute;inset:0;background:rgba(217,70,74,calc(var(--h) * .85))}
+.hm b{position:relative;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.hm i,.hm u{position:absolute;font:600 9px var(--fn);font-style:normal;text-decoration:none;color:rgba(0,0,0,.45)}.hm i{top:2px;left:3px}.hm u{bottom:1px;right:3px}
+@media (max-width:760px){.heatwrap{grid-template-columns:minmax(0,1fr)}}
+.k-mine{background:#B48CDE}.node.nk-mine{color:#B48CDE}
+.cook{padding:12px;border-radius:12px;border:1px dashed #B48CDE;background:rgba(180,140,222,.08)}
+/* المشاهد */
+html[data-scene=cafe] .bd3{background:radial-gradient(ellipse at 50% 25%,#5a3a22,#1a0f08 78%)}
+html[data-scene=hall] .bd3{background:radial-gradient(ellipse at 50% 20%,#24365a,#070b16 75%)}
+html[data-scene=garden] .bd3{background:radial-gradient(ellipse at 50% 20%,#cfe9ff,#5c8a4c 85%)}
+.scn .scbg{display:grid;place-items:center;aspect-ratio:1.4;border-radius:8px;margin-bottom:6px;font-size:28px;background:radial-gradient(ellipse at 50% 30%,#1c2533,#0b0f16)}
+.scn-cafe .scbg{background:radial-gradient(ellipse at 50% 25%,#5a3a22,#1a0f08)}.scn-hall .scbg{background:radial-gradient(ellipse at 50% 20%,#24365a,#070b16)}.scn-garden .scbg{background:radial-gradient(ellipse at 50% 20%,#cfe9ff,#5c8a4c)}
+.swatch:disabled{opacity:.5;cursor:not-allowed}
+@media (max-width:760px){.perf{grid-template-columns:minmax(0,1fr);gap:30px}.perf>section{grid-column:1/-1!important}}

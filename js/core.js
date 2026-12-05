@@ -57,7 +57,7 @@
     kind: (o, l) => l.kind || (o.lines[0] === l ? 'main' : 'alt'),
     CAT: { open: ['الافتتاحيات المفتوحة', 'Open Games', '1.e4 e5: تطوير سريع وصراع مباشر على المركز.', '1.e4 e5: fast development and a direct fight for the centre.'], semi: ['شبه المفتوحة', 'Semi-Open Games', 'ردود غير متماثلة على 1.e4 تمنح الأسود لعبًا مضادًا.', 'Asymmetrical replies to 1.e4 that give Black counterplay.'], closed: ['المغلقة', 'Closed Games', '1.d4 d5 وأنظمة بناء هادئة وخطط استراتيجية.', '1.d4 d5 and calm set-ups with strategic plans.'], indian: ['الدفاعات الهندية', 'Indian Defenses', '1.d4 Nf6: فيانكيتو وضربات متأخرة للمركز.', '1.d4 Nf6: fianchettos and delayed central strikes.'], flank: ['افتتاحيات الجناح', 'Flank Openings', 'السيطرة على المركز من الأطراف.', 'Controlling the centre from the wings.'] },
     STYLE: { attacking: ['هجومي', 'Attacking'], positional: ['موضعي', 'Positional'], sharp: ['حاد', 'Sharp'], solid: ['صلب', 'Solid'], system: ['نظام ثابت', 'System'], flexible: ['مرن', 'Flexible'] },
-    KIND: { main: ['الخط الرئيسي', 'Main line'], critical: ['تفريعة حرجة', 'Critical'], alt: ['بديل', 'Alternative'], trap: ['فخ للخصم', 'Trap'], mistake: ['خطأ شائع', 'Mistake'], resp: ['رد شائع', 'Common response'] },
+    KIND: { main: ['الخط الرئيسي', 'Main line'], critical: ['تفريعة حرجة', 'Critical'], alt: ['بديل', 'Alternative'], trap: ['فخ للخصم', 'Trap'], mistake: ['خطأ شائع', 'Mistake'], resp: ['رد شائع', 'Common response'], mine: ['🍳 من اختراعي', '🍳 My idea'] },
     PCAT: { fork: ['الشوكة', 'Fork'], pin: ['التثبيت', 'Pin'], skewer: ['السيخ', 'Skewer'], discovered: ['الهجوم المكشوف', 'Discovered Attack'], double: ['الهجوم المزدوج', 'Double Attack'], mate: ['أنماط المات', 'Checkmate Patterns'], defense: ['التكتيك الدفاعي', 'Defensive Tactics'] },
     LEVEL: [null, ['مبتدئ', 'Beginner'], ['متوسط', 'Intermediate'], ['متقدم', 'Advanced']], SIDE: { w: ['بالأبيض', 'White'], b: ['بالأسود', 'Black'] }
   };
@@ -165,7 +165,7 @@
   App.refreshShell = refreshShell;
   function applyLook() {
     const s = Store.s.settings; let look = s.look; if (look === 'system') look = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    const H = document.documentElement; H.dataset.look = look; H.dataset.motion = s.motion; H.lang = s.lang; H.dir = s.lang === 'en' ? 'ltr' : 'rtl'; H.style.setProperty('--dir', H.dir);
+    const H = document.documentElement; H.dataset.look = look; window.App && App.Scenes && App.Scenes.apply(); H.dataset.motion = s.motion; H.lang = s.lang; H.dir = s.lang === 'en' ? 'ltr' : 'rtl'; H.style.setProperty('--dir', H.dir);
   }
   function setLook(l) { Store.s.settings.look = l; applyLook(); Store.save(); refreshShell(); }
   function setLang(l) { Store.s.settings.lang = l; applyLook(); Store.save(); shell(); route(); }
@@ -222,6 +222,9 @@
       <h3 style="margin:18px 0 10px">${L('القطع', 'Pieces')}</h3>
       <div class="swatches" data-pick="pieces">${Object.entries(P).map(([k, v]) => `<button class="swatch pt-${k}" data-v="${k}" aria-pressed="${s.pieces === k}"><div style="display:flex;gap:2px;background:${B[s.board].sq[0]};border-radius:6px;padding:4px">${ChessUI.pieceSVG('w', 'n')}${ChessUI.pieceSVG('b', 'n')}</div>${L(v.ar, v.en)}</button>`).join('')}</div>
       <div class="set" style="margin-top:8px"><div>${L('سرعة حركة القطع', 'Piece animation speed')}</div>${seg('speed', [['slow', L('بطيئة', 'Slow')], ['normal', L('عادية', 'Normal')], ['fast', L('سريعة', 'Fast')], ['off', L('فورية', 'Instant')]])}</div>
+      <h3 style="margin:18px 0 10px">${L('المشهد (للعرض الثلاثي الأبعاد)', 'Scene (for the 3D view)')}</h3>
+      <div class="swatches" data-scene>${Object.entries(App.Scenes.SCENES).map(([k, v]) => { const ok = App.Scenes.unlocked(k); return `<button class="swatch scn scn-${k}" data-v="${k}" aria-pressed="${App.Scenes.cur() === k}" ${ok ? '' : 'disabled'}><div class="scbg">${ok ? v.emoji : '🔒'}</div>${L(v.ar, v.en)}${ok ? '' : `<small class="muted" style="display:block">${L('مستوى', 'Level')} ${v.lvl}</small>`}</button>`; }).join('')}</div>
+      ${sw('ambience', L('🎶 أصوات الجو', '🎶 Ambient sounds'), L('صوت خلفية هادي حسب المشهد', 'Gentle background sound for the scene'))}
       ${sw('coords', L('الإحداثيات', 'Coordinates'), L('حروف وأرقام على حواف الرقعة', 'Files and ranks on the board edge'))}
       ${sw('dests', L('إظهار النقلات القانونية', 'Show legal moves'), L('نقاط على المربعات المتاحة', 'Dots on available squares'))}
       ${sw('view3d', L('العرض ثلاثي الأبعاد افتراضيًا', '3D view by default'), L('يتطلب جهازًا قويًا؛ يمكن تبديله من أدوات الرقعة', 'Needs a capable device; toggle from the board tools'))}
@@ -246,7 +249,8 @@
     el.querySelectorAll('[data-seg]').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = g.dataset.seg; let v = b.dataset.v; if (v === 'null') v = null; else if (v === 'true') v = true; else if (v === 'false') v = false;
       s[k] = v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (k === 'lang') { close(); setLang(v); return; } if (k === 'look') { setLook(v); return; } save(true); });
     el.querySelectorAll('[data-pick]').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; s[g.dataset.pick] = b.dataset.v; g.querySelectorAll('.swatch').forEach(x => x.setAttribute('aria-pressed', x === b)); save(true); });
-    el.querySelectorAll('.switch[data-k]').forEach(b => b.onclick = () => { s[b.dataset.k] = !s[b.dataset.k]; b.setAttribute('aria-checked', s[b.dataset.k]); save(true); });
+    el.querySelectorAll('.switch[data-k]').forEach(b => b.onclick = () => { s[b.dataset.k] = !s[b.dataset.k]; b.setAttribute('aria-checked', s[b.dataset.k]); if (b.dataset.k === 'ambience') { s.ambience ? App.Scenes.start() : App.Scenes.stop(); } save(true); });
+    el.querySelector('[data-scene]').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || b.disabled) return; s.scene = b.dataset.v; el.querySelectorAll('[data-scene] .swatch').forEach(x => x.setAttribute('aria-pressed', x === b)); App.Scenes.apply(); if (s.ambience) { App.Scenes.stop(); App.Scenes.start(); } save(true); };
     el.querySelector('#sVoice').onchange = e => { s.voice = e.target.value; save(); };
     const gSt = (t, ok) => { const e = el.querySelector('#gSt'); e.textContent = t; e.className = 'sm ' + (ok ? 'okc' : ok === false ? 'badc' : 'muted'); };
     el.querySelector('#gSave').onclick = async () => { App.Gemini.set(el.querySelector('#gKey').value, el.querySelector('#gModel').value); if (!App.Gemini.key()) { gSt(L('اكتب المفتاح أولًا.', 'Enter a key first.'), false); return; } gSt(L('جارٍ الاختبار…', 'Testing…'));
@@ -256,7 +260,7 @@
     el.querySelector('#sUpd').onclick = () => App.update && App.update.check(true);
     el.querySelector('#sExp').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify({ s: Store.s, ev: Store.ev })); toast(L('نُسخت البيانات.', 'Backup copied.')); } catch (e) { toast(L('تعذّر النسخ هنا.', 'Copy is blocked here.')); } };
     el.querySelector('#sImp').onclick = () => { const db = el.querySelector('.db'); db.innerHTML = `<p class="sm muted" style="margin-bottom:10px">${L('الصق النسخة الاحتياطية. ستستبدل تقدمك الحالي.', 'Paste your backup. It replaces your current progress.')}</p><textarea class="input" dir="ltr" id="iT"></textarea><p class="sm badc" id="iE" style="min-height:22px"></p><button class="btn pri" id="iOk">${L('استعادة', 'Restore')}</button>`;
-      db.querySelector('#iOk').onclick = () => { try { const d = JSON.parse(db.querySelector('#iT').value); if (!d.s || !Array.isArray(d.ev)) throw 0; Store.s = Object.assign(Store.s, d.s); Store.ev = d.ev; Store.save(); close(); applyLook(); shell(); route(); toast(L('استُعيدت بياناتك.', 'Restored.')); } catch (e) { db.querySelector('#iE').textContent = L('النص غير صالح.', 'Invalid backup.'); } }; };
+      db.querySelector('#iOk').onclick = () => { try { const d = JSON.parse(db.querySelector('#iT').value); if (!d.s || !Array.isArray(d.ev)) throw 0; Store.s = Object.assign(Store.s, d.s); Store.ev = d.ev; Store.inject(); Store.save(); close(); applyLook(); shell(); route(); toast(L('استُعيدت بياناتك.', 'Restored.')); } catch (e) { db.querySelector('#iE').textContent = L('النص غير صالح.', 'Invalid backup.'); } }; };
     el.querySelector('#sReset').onclick = () => { const db = el.querySelector('.db'); db.innerHTML = `<p>${L('سيُحذف جدول المراجعة وسجل التدريب والألغاز والمباريات والذخيرة. لا يمكن التراجع.', 'Your review schedule, training history, puzzles, games and repertoire will be deleted. This cannot be undone.')}</p><div class="tags" style="margin-top:16px"><button class="btn" id="rOk" style="color:var(--bad);border-color:var(--bad)">${L('نعم، امسح', 'Yes, reset')}</button><button class="btn ghost" data-close2>${L('إلغاء', 'Cancel')}</button></div>`;
       db.querySelector('[data-close2]').onclick = close; db.querySelector('#rOk').onclick = () => { const keep = { lang: s.lang, look: s.look }; Store.reset(); Object.assign(Store.s.settings, keep); Store.save(); close(); applyLook(); shell(); App.go('overview'); }; };
   }
