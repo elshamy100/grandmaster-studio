@@ -128,7 +128,7 @@
         try { if (sound) await Voice.speak(said, { lang, rate }); else await wait(Math.max(1800, said.split(' ').length * 330 / rate)); }
         catch (e) { if (my !== tok) return; if (e && (e.code === 'not_granted' || e.code === 'none' || e.code === 'no_voice')) { sound = false; ui(); await wait(Math.max(1800, said.split(' ').length * 330 / rate)); } else if (e && e.code === 'viewer_stopped') { stop(); return; } else await wait(800); }
         if (my !== tok) return; talk(false); st.done = true;
-        if (st.last) { playing = false; ui(); $('#lsSkip').classList.add('pri'); $('#lsSkip').innerHTML = `${icon('swords')} ${L('يلا نتدرب', "Let's train")}`; return; }
+        if (st.last) { coachState($('#lsAv'), 'celebrating'); playing = false; ui(); $('#lsSkip').classList.add('pri'); $('#lsSkip').innerHTML = `${icon('swords')} ${L('يلا نتدرب', "Let's train")}`; return; }
         await wait(st.part === 'moves' ? 500 : 350); if (my !== tok) return; i++;
       }
       playing = false; ui();

@@ -38,7 +38,7 @@
           <div class="ls-cap"><p id="drQ"></p><div id="drO" class="ex-opts"></div></div><div class="ls-prog"><i id="drBar"></i></div><div class="fb info" id="drFb" hidden></div><div id="drEnd"></div></div></div></div>`);
     const $ = q => el.querySelector(q);
     const b = new ChessUI.Board($('#drB'), Object.assign(App.boardOpts(), { mode: '2d', interactive: true, movable: () => (!wait && g && task(i) && task(i).t === 'pos') ? g.turn() : null, legal: sq => App.legalFor(g)(sq), onMove: (f, t, p) => answer({ from: f, to: t, promotion: p || 'q' }) }));
-    const face = m => { $('#drAv').classList.remove('mood-good', 'mood-bad'); if (m) $('#drAv').classList.add('mood-' + m); };
+    const face = m => coachState($('#drAv'), m === 'good' ? (cmb >= 4 ? 'hype' : 'impressed') : m === 'bad' ? (Date.now() - t0 < 1200 ? 'roasting' : 'suspicious') : m || 'idle');
     const stats = () => { $('#drS').textContent = time ? `⚡ ${score}` : `${Math.min(i + 1, list.length)} / ${list.length}`; if (!time) $('#drBar').style.width = (i / list.length * 100) + '%'; };
     let t0 = 0;
     function show() {
@@ -67,7 +67,7 @@
     function end() {
       if (tick) clearInterval(tick); wait = true; Store.save(); $('#drBar').style.width = '100%'; el.querySelector('.ls-cap').hidden = true; $('#drFb').hidden = true;
       const st = { score, total, wrongs, best, pct: total ? score / total : 0 }; const r = onEnd ? onEnd(st) : {}; const xp = r.xp != null ? r.xp : score * 5; FX.xp(xp);
-      const good = r.good != null ? r.good : st.pct >= .7; if (good) { FX.sound('win'); FX.burst(r.emojis || ['🎉', '⭐', '🔥'], 32); } face(good ? 'good' : '');
+      const good = r.good != null ? r.good : st.pct >= .7; if (good) { FX.sound('win'); FX.burst(r.emojis || ['🎉', '⭐', '🔥'], 32); } face(good ? 'celebrating' : 'thinking');
       $('#drEnd').innerHTML = `<div class="ex-res ${good ? 'pass' : ''}"><div class="big">${r.emoji || (good ? '🏆' : '💪')}</div><b>${r.title || (good ? L('أداء ممتاز!', 'Great job!') : L('محاولة كويسة', 'Nice try'))}</b>
         <div class="num" style="font-size:30px;margin:6px 0">${time ? `⚡ ${score}` : `${score} / ${total}`}</div><p class="sm muted">${r.sub || ''} · +${xp} XP${best >= 3 ? ` · 🔥 ${best}` : ''}</p>${r.extra || ''}
         <div class="tags" style="justify-content:center;margin-top:12px">${r.buttons || ''}<button class="btn" data-a="again">${icon('undo')} ${L('تاني', 'Again')}</button><button class="btn ghost" data-a="close">${L('تمام', 'Done')}</button></div></div>`;
@@ -90,7 +90,7 @@
         const vs = challenge ? (st.score > challenge.s ? L(`🏆 كسبت ${challenge.n || 'صاحبك'}! (${st.score} ضد ${challenge.s})`, `🏆 You beat ${challenge.n || 'your friend'}! (${st.score} vs ${challenge.s})`) : st.score === challenge.s ? L('🤝 تعادل!', '🤝 A tie!') : L(`😅 ${challenge.n || 'صاحبك'} لسه متقدم (${challenge.s} ضد ${st.score})`, `😅 ${challenge.n || 'Your friend'} is still ahead (${challenge.s} vs ${st.score})`)) : '';
         return { xp: st.score * 4, good: rec || st.score >= 8, emoji: rec ? '🏆' : '⚡', title: vs || (rec ? L('رقم قياسي جديد! 🎉', 'New record! 🎉') : L('خلص الوقت!', "Time's up!")), sub: L(`أفضل رقم: ${Math.max(prev, st.score)}`, `Best: ${Math.max(prev, st.score)}`),
           extra: `<p class="sm" style="margin-top:10px">🤝 ${L('ابعت التحدي لصاحبك، هيلعب نفس المواقف بالظبط:', 'Send the challenge, your friend gets the exact same positions:')}</p><div class="tags" style="justify-content:center;margin-top:6px"><button class="btn s pri" data-a="share">📤 ${L('شارك التحدي', 'Share challenge')}</button></div><input class="input" readonly dir="ltr" value="${esc(link)}" style="margin-top:8px;font-size:12px">`,
-          on: { share: async () => { const txt = L(`عملت ${st.score} في بليتز الافتتاحيات ⚡ تقدر تكسرني؟`, `I scored ${st.score} in Opening Blitz ⚡ Can you beat me?`); try { if (navigator.share) await navigator.share({ title: 'Grandmaster Studio', text: txt, url: link }); else { await navigator.clipboard.writeText(txt + ' ' + link); App.toast(L('📋 الرابط اتنسخ', '📋 Link copied')); } } catch (e) { App.toast(L('انسخ الرابط من المربع', 'Copy the link from the box')); } } } }; } });
+          on: { share: async () => { const txt = L(`عملت ${st.score} في بليتز الافتتاحيات ⚡ تقدر تكسرني؟`, `I scored ${st.score} in Opening Blitz ⚡ Can you beat me?`); try { if (navigator.share) await navigator.share({ title: 'GRANDIQ', text: txt, url: link }); else { await navigator.clipboard.writeText(txt + ' ' + link); App.toast(L('📋 الرابط اتنسخ', '📋 Link copied')); } } catch (e) { App.toast(L('انسخ الرابط من المربع', 'Copy the link from the box')); } } } }; } });
   }
   function daily() {
     const all = positions(true); const now = Store.endOfDay(Date.now());

@@ -2,6 +2,7 @@
    أسهم المستخدم بالنقر الأيمن، سرعة حركة، تدوير، ملء الشاشة، وعرض ثلاثي الأبعاد اختياري. */
 (function () {
   const BOARDS = {
+    grandiq: { ar: 'GRANDIQ', en: 'GRANDIQ', sq: ['#DCE6F2', '#1E2D47'] },
     walnut: { ar: 'عاج وجوز', en: 'Ivory & Walnut', sq: ['#E8DCC5', '#78634E'] },
     marble: { ar: 'رخام', en: 'Marble', sq: ['#E9EBEE', '#6E7C8F'] },
     rosewood: { ar: 'خشب الورد', en: 'Rosewood', sq: ['#F0D9B5', '#A9744F'] },
@@ -9,6 +10,7 @@
     tournament: { ar: 'البطولة', en: 'Tournament', sq: ['#EEEED2', '#769656'] }
   };
   const PIECES = {
+    grandiq: { ar: 'بلاتين وأوبسيديان', en: 'Platinum & Obsidian', w: ['#FFFFFF', '#E2E8F0', '#94A3B8'], ws: '#334155', b: ['#3A4A6B', '#1B2538', '#070B14'], bs: '#9FC3E6' },
     wood: { ar: 'خشب البقس والأبنوس', en: 'Boxwood & Ebony', w: ['#FBF6EC', '#E9DCC2', '#BFA47A'], ws: '#5E4A30', b: ['#565B66', '#2C3039', '#121419'], bs: '#07080A' },
     ivory: { ar: 'عاج وجوز', en: 'Ivory & Walnut', w: ['#FFFDF8', '#F1E8D6', '#CDBB98'], ws: '#6B5638', b: ['#7A5E47', '#45331F', '#1F160E'], bs: '#120C07' },
     metal: { ar: 'معدن مصقول', en: 'Brushed Metal', w: ['#FFFFFF', '#D6DCE3', '#8C97A5'], ws: '#46505D', b: ['#6A707A', '#33373E', '#111317'], bs: '#8FA9C4' },
@@ -30,7 +32,7 @@
     let css = '';
     for (const id in PIECES) { const p = PIECES[id];
       g += `<linearGradient id="m-${id}-w" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="${p.w[0]}"/><stop offset=".5" stop-color="${p.w[1]}"/><stop offset="1" stop-color="${p.w[2]}"/></linearGradient><linearGradient id="m-${id}-b" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="${p.b[0]}"/><stop offset=".5" stop-color="${p.b[1]}"/><stop offset="1" stop-color="${p.b[2]}"/></linearGradient>`;
-      css += `.pt-${id} .w{fill:url(#m-${id}-w);stroke:${p.ws};color:${p.ws}}.pt-${id} .b{fill:url(#m-${id}-b);stroke:${p.bs};color:${id === 'metal' ? '#c9d6e3' : '#d9cdb8'}}`; }
+      css += `.pt-${id} .w{fill:url(#m-${id}-w);stroke:${p.ws};color:${p.ws}}.pt-${id} .b{fill:url(#m-${id}-b);stroke:${p.bs};color:${id === 'metal' || id === 'grandiq' ? '#c9d6e3' : '#d9cdb8'}}`; }
     css += 'use.w,use.b{stroke-width:2;stroke-linejoin:round;paint-order:stroke}use.sh{fill:url(#shine);stroke:none}.eye{fill:currentColor;stroke:none}';
     let sym = ''; for (const t in SHAPES) sym += `<symbol id="P-${t}" viewBox="0 0 100 100">${SHAPES[t]}</symbol>`;
     const el = document.createElement('div'); el.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${g}</defs>${sym}</svg><style>${css}</style>`; document.body.prepend(el);
@@ -135,7 +137,7 @@
     arrows(list = []) { this.sysArrows = list; this.drawArrows(); }
     drawArrows() {
       if (this.b3) { this.b3.arrows([...this.sysArrows, ...this.userArrows]); return; } if (!this.arrowEl) return;
-      const o = this.o.orientation; const col = { gold: '#C9A96E', ok: '#46B98A', bad: '#D96D70', steel: '#8FA9C4', user: '#46B98A', userR: '#D96D70', userB: '#8FA9C4' };
+      const o = this.o.orientation; const col = { gold: '#EAB308', ok: '#10B981', bad: '#F87171', steel: '#38BDF8', user: '#22D3EE', userR: '#F87171', userB: '#EAB308' };
       const all = [...this.sysArrows, ...this.userArrows];
       this.arrowEl.innerHTML = '<defs>' + Object.entries(col).map(([k, c]) => `<marker id="ah-${k}" markerWidth="3.4" markerHeight="3.4" refX="1.7" refY="1.7" orient="auto"><path d="M0 0L3.4 1.7L0 3.4Z" fill="${c}"/></marker>`).join('') + '</defs>' +
         all.map(a => { const [x1, y1] = xy(a.from, o), [x2, y2] = xy(a.to, o); const c = a.color || 'gold'; const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, k = (L - .4) / L;

@@ -1,4 +1,6 @@
-# Grandmaster Studio · استوديو الأستاذ
+# GRANDIQ · Think Beyond The Board
+
+أكاديمية شطرنج ذكية ثنائية اللغة (كانت باسم Grandmaster Studio).
 
 أكاديمية شطرنج ذكية ثنائية اللغة (عربي/إنجليزي). صفحة ويب ثابتة بلا خطوة بناء.
 
@@ -7,6 +9,21 @@
 
     python3 -m http.server 8000
     # ثم افتح http://localhost:8000
+
+## الهوية (GRANDIQ)
+- الشعار في `brand/` (emblem-96/192 للهيدر، logo-640 للعرض) والأيقونات في `icons/` وشاشة البداية في أندرويد.
+- الألوان في أول `css/app.css`: Obsidian `#060911`، لوحات `#0D1424`/`#141E33`، حدود `#1E2E4A`، Cyan `#22D3EE`، Emerald `#10B981`، Gold `#EAB308`.
+- الخطوط: IBM Plex Sans Arabic + Space Grotesk. الرقعة الافتراضية «GRANDIQ» (`#DCE6F2` / `#1E2D47`) وقطع «بلاتين وأوبسيديان».
+
+## المدرب يوسف وتعبيراته
+الوجه مرسوم بطبقات SVG في `js/coach-face.js` بثماني حالات: idle, thinking, impressed, hype, warning, suspicious, celebrating, roasting.
+تتغير تلقائيًا حسب اللعب (نقلة قوية، غلطة، نقلة متسرعة، حل لغز، فوز…). تقدر تجرّبها كلها من صفحة «المدرب الذكي».
+
+**صور حقيقية بدل الرسم (اختياري):** حط صورة لكل حالة في `brand/coach/` (مثلًا `idle.webp`, `thinking.webp`…) ومعاها ملف `brand/coach/coach.json`:
+
+    {"idle":"idle.webp","thinking":"thinking.webp","impressed":"impressed.webp","hype":"hype.webp","warning":"warning.webp","suspicious":"suspicious.webp","celebrating":"celebrating.webp","roasting":"roasting.webp"}
+
+التطبيق هيستخدمها تلقائيًا بنفس نظام الحالات. استخدم صور شخص موافق، أو صور مولّدة لشخصية خيالية بنفس الملامح في كل الحالات.
 
 ## تطبيق الموبايل
 

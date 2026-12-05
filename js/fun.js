@@ -42,7 +42,7 @@
     float('+' + n + ' XP', el || document.querySelector('.xpchip'), 'xp');
     if (after > before) setTimeout(() => { sound('level'); burst(['🏆', '⭐', '🎉', '👑'], 34); const t = FX.title(after);
       Store.notify(L(`🏆 وصلت للمستوى ${after}: ${t}!`, `🏆 You reached level ${after}: ${t}!`));
-      window.Coach && Coach.say(L(`🏆 مبروك! وصلت للمستوى ${after}، لقبك دلوقتي «${t}».`, `🏆 Congrats! Level ${after}, you're now a "${t}".`), 'good');
+      window.Coach && Coach.say(L(`🏆 مبروك! وصلت للمستوى ${after}، لقبك دلوقتي «${t}».`, `🏆 Congrats! Level ${after}, you're now a "${t}".`), 'celebrating');
       const sc = App.Scenes && Object.values(App.Scenes.SCENES).find(x => x.lvl === after); if (sc) setTimeout(() => App.toast(L(`🔓 اتفتح مشهد جديد: ${sc.emoji} ${sc.ar}`, `🔓 New scene unlocked: ${sc.emoji} ${sc.en}`)), 2500); }, 400);
     Store.save(); FX.chip();
   }
@@ -52,7 +52,7 @@
     if (!ok) { if (combo >= 3) float(L('💔 السلسلة انقطعت', '💔 Streak broken'), el, 'bad'); combo = 0; FX.chip(); return 0; }
     combo++; Store.s.bestCombo = Math.max(Store.s.bestCombo || 0, combo); FX.chip();
     if ([3, 5, 10, 15, 20, 30].includes(combo)) { burst(combo >= 10 ? ['🔥', '⚡', '💥'] : ['🔥'], combo >= 10 ? 26 : 14, el && (r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(el.getBoundingClientRect()));
-      window.Coach && Coach.say(L(`🔥 ${combo} نقلات صح ورا بعض! كمّل كده`, `🔥 ${combo} correct in a row! Keep going`), 'good'); xp(combo, el); }
+      window.Coach && Coach.say(combo >= 10 ? L(`🏆 ${combo} ورا بعض؟! ده مش تدريب، ده عرض 🎆`, `🏆 ${combo} in a row?! That's not training, that's a show 🎆`) : L(`🔥 ${combo} نقلات صح ورا بعض! حد يوقفه ده 😄`, `🔥 ${combo} correct in a row! Someone stop this player 😄`), combo >= 10 ? 'celebrating' : 'hype'); xp(combo, el); }
     return combo;
   }
   /* ───────── مسار التفريعة: موجَّه ← استرجاع ← ضد الخصم ← امتحان ← معصوب العينين ───────── */

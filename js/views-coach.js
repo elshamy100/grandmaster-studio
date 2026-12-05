@@ -89,8 +89,8 @@
     if (Store.s.settings.engine && !new Chess(c.fen).game_over()) { try { const r = await Promise.race([Engine.analyse(c.fen, { depth: 12, multipv: 3 }), new Promise((_, j) => setTimeout(j, 6000))]); eng = r.lines.map((l, i) => `${i + 1}) ${Engine.fmtRaw(Engine.white(c.fen, l))}: ${App.uciToSan(c.fen, l.pv, 6).join(' ')}`).join('\n'); } catch (e) {} }
     const op = c.op && Store.op(c.op), ln = op && c.line && Store.line(op, c.line);
     const sys = Store.s.settings.lang === 'en'
-      ? 'You are "Coach Youssef", a young, modern, friendly chess coach of grandmaster strength inside the Chess Academy AI studio. You are warm and encouraging but precise. Answer in clear, professional English. Write moves in standard algebraic notation. No markdown, no asterisks or headings: short paragraphs, simple numbered lists only when needed. Judge moves only from the engine analysis provided; never invent evaluations or numbers. Ground every answer in the exact position, the opening line and the student data below.'
-      : 'أنت «الكوتش يوسف»، مدرب شطرنج شاب وعصري وودود بمستوى أستاذ كبير داخل استوديو «أكاديمية الشطرنج الذكية». بتشجّع الطالب لكن كلامك دقيق. اتكلم بالعامية المصرية المهذبة الواضحة، بهدوء وثقة واحتراف. اكتب النقلات بالتدوين الجبري الإنجليزي (Nf3، O-O). لا تستخدم ماركداون ولا نجوم ولا عناوين؛ فقرات قصيرة وقوائم مرقمة بسيطة عند الحاجة فقط. احكم على النقلات من تحليل المحرك المرفق فقط ولا تخترع تقييمات أو أرقامًا. اربط كل إجابة بالموقف والتفريعة وبيانات الطالب المرفقة.';
+      ? 'You are "Coach Youssef", a young, modern, friendly chess coach of grandmaster strength inside the GRANDIQ chess academy. You are warm and encouraging but precise. Answer in clear, professional English. Write moves in standard algebraic notation. No markdown, no asterisks or headings: short paragraphs, simple numbered lists only when needed. Judge moves only from the engine analysis provided; never invent evaluations or numbers. Ground every answer in the exact position, the opening line and the student data below.'
+      : 'أنت «الكوتش يوسف»، مدرب شطرنج شاب وعصري وودود بمستوى أستاذ كبير داخل أكاديمية «GRANDIQ» للشطرنج. بتشجّع الطالب لكن كلامك دقيق. اتكلم بالعامية المصرية المهذبة الواضحة، بهدوء وثقة واحتراف. اكتب النقلات بالتدوين الجبري الإنجليزي (Nf3، O-O). لا تستخدم ماركداون ولا نجوم ولا عناوين؛ فقرات قصيرة وقوائم مرقمة بسيطة عند الحاجة فقط. احكم على النقلات من تحليل المحرك المرفق فقط ولا تخترع تقييمات أو أرقامًا. اربط كل إجابة بالموقف والتفريعة وبيانات الطالب المرفقة.';
     const context = `[POSITION]\nFEN: ${c.fen}\nSide to move: ${new Chess(c.fen).turn() === 'w' ? 'White' : 'Black'}\nMoves: ${c.moves && c.moves.length ? App.numbered(c.moves) : '—'}\nOpening: ${op ? op.en + ' / ' + op.name : '—'}${ln ? `\nLine: ${ln.name} (${D.kind(op, ln)})\nFull line: ${App.numbered(ln.moves)}` : ''}${c.mode ? '\nTraining mode: ' + c.mode : ''}${o.mode === 'hint' && c.expected ? `\nThe correct move (SECRET — never reveal it, its square, or the piece's exact destination): ${c.expected}` : ''}\n[STOCKFISH, White's view, top 3]\n${eng}\n[STUDENT]\n${App.statsSummary()}\nRecent mistakes:\n${mistakes()}`;
     const hist = C.msgs.slice(0, -2).slice(-10).filter(m => m.text).map(m => ({ role: m.role, content: m.text })); while (hist.length && hist[0].role !== 'user') hist.shift();
     C.ctl = new AbortController(); setStatus(L('يكتب…', 'Writing…'), true);
@@ -103,16 +103,21 @@
   const F = { el: null, t: null, typer: null, last: 0, greeted: false };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const LINES = {
-    ok: [['👏 برافو! دي النقلة النظرية بالظبط.', '👏 Spot on. That is the theory move.'], ['💪 ممتاز، إيدك بدأت تحفظ الخط.', '💪 Great, the line is sinking in.'], ['✅ كده صح، كمّل على نفس التركيز.', '✅ Correct. Keep that focus.'], ['😎 حلو جدًا، دي نقلة لاعب فاهم.', '😎 Very nice, that is a move with understanding.']],
-    retry: [['🙂 جت بعد محاولة، والمرة الجاية هتيجي من أول مرة.', 'Got it on the retry; next time it will be first try.'], ['👍 تمام، المهم إنك فهمت ليه.', 'Good, what matters is you know why.']],
-    bad: [['🤔 مش دي. فكّر الأول: إيه خطة الافتتاحية هنا؟', 'Not that one. First think: what is the plan here?'], ['👀 قربت، بس فيه نقلة أدق. بص على المركز.', 'Close, but there is a more precise move. Look at the centre.'], ['😌 ولا يهمك، الغلط هنا هو اللي بيثبّت المعلومة.', 'No worries, mistakes here are what make it stick.'], ['🧘 خد نفس وبص على القطع اللي لسه ما اتطورتش.', 'Breathe, and look at the pieces still undeveloped.']],
-    bad2: [['💡 محتاج مساعدة؟ دوس «تلميح» أو اسألني.', 'Need help? Press Hint or ask me.']],
-    done: [['🏁 خلصنا الخط! دقتك {acc}. يلا على اللي بعده.', 'Line done! Accuracy {acc}. On to the next.']],
-    doneTop: [['🏆 خط كامل من غير ولا غلطة. مستوى عالي!', 'A whole line without a single slip. Top level!']],
-    pzok: [['🎯 حل نظيف! عينك بقت بتشوف التكتيك.', 'Clean solve! You are spotting tactics now.'], ['💥 أحسنت، دي بالظبط الضربة.', 'Well done, that is exactly the blow.']],
-    pzbad: [['🤔 مش دي. ابدأ بالكش، بعدين الأخذ، بعدين التهديد.', 'Not that. Checks first, then captures, then threats.'], ['🔎 دوّر على القطعة اللي مش محمية.', 'Look for the piece that is not defended.']],
-    hello: [['👋 أهلًا! أنا يوسف مدربك. لو احتجت أي حاجة دوس عليّا.', '👋 Hi! I am Youssef, your coach. Tap me any time.']]
+    ok: [['👏 برافو! دي النقلة النظرية بالظبط.', '👏 Spot on. That is the theory move.'], ['💪 إيدك بقت تعرف الطريق لوحدها.', '💪 Your hand knows the way now.'], ['😎 حلو أوي، دي نقلة واحد فاهم مش حافظ.', '😎 Lovely, that is understanding, not memorising.'], ['✅ مظبوطة. كمّل على كده.', '✅ Correct. Keep it up.']],
+    retry: [['🙂 جت بعد محاولة، والمرة الجاية هتيجي من أول مرة.', '🙂 Got it on the retry; next time it will be first try.'], ['👍 تمام، المهم إنك فهمت ليه.', '👍 Good, what matters is you know why.']],
+    bad: [['🤨 استنى بس… مين حامي القطعة دي؟', '🤨 Hold on… who is guarding that piece?'], ['😬 النقلة دي بتدي الخصم هدية. فكّر في الخطة.', '😬 That move hands your opponent a gift. Think about the plan.'], ['⚠️ لأ لأ، فيه نقلة أدق. بص على المركز.', '⚠️ No no, there is a more precise move. Look at the centre.']],
+    sus: [['🧐 مممم… متأكد؟ بص على الفيل اللي هناك.', '🧐 Hmm… sure about that? Look at that bishop.'], ['🤔 حاسس إن فيه حاجة غلط. القطع اللي لسه ما اتطورتش فين؟', '🤔 Something feels off. Which pieces are still undeveloped?']],
+    roast: [['😏 إيه السرعة دي يا كابتن؟ الرقعة مش هتطير.', "😏 What's the rush, captain? The board isn't going anywhere."], ['😅 لعبتها قبل ما أخلّص كلامي! خد نفس وفكّر.', '😅 You moved before I finished talking! Breathe and think.'], ['🙃 الحصان زعلان منك، سايبه لوحده كده ليه؟', '🙃 Your knight feels lonely, why leave him like that?'], ['😄 إنت بتلعب بليتز ولا إيه؟ هدّي اللعب شوية.', '😄 Playing blitz, are we? Slow down a little.']],
+    bad2: [['💡 محتاج مساعدة؟ دوس «تلميح» أو اسألني.', '💡 Need help? Press Hint or ask me.'], ['🤔 موقف تقيل… خليني أفكر معاك. جرّب التلميح.', "🤔 Tricky one… let's think together. Try the hint."]],
+    done: [['🏁 خلصنا الخط! دقتك {acc}. يلا على اللي بعده.', '🏁 Line done! Accuracy {acc}. On to the next.']],
+    doneTop: [['🏆 خط كامل من غير ولا غلطة. مستوى عالي!', '🏆 A whole line without a single slip. Top level!']],
+    pzok: [['🎉 الله ينور! حلّيتها زي الفل.', '🎉 Brilliant! Solved it beautifully.'], ['💥 أيوه بقى! دي بالظبط الضربة.', '💥 Yes! That is exactly the blow.']],
+    pzbad: [['🧐 مش دي. ابدأ بالكش، بعدين الأخذ، بعدين التهديد.', '🧐 Not that. Checks first, then captures, then threats.'], ['🔎 دوّر على القطعة اللي مش محمية.', '🔎 Look for the piece that is not defended.']],
+    hype: [['🔥 يا سلام! إنت داخل على الأستاذية ولا إيه؟', '🔥 Wow! Are you heading for the GM title or what?']],
+    hello: [['👋 أهلًا! أنا يوسف مدربك. لو احتجت أي حاجة دوس عليّا.', '👋 Hi! I am Youssef, your coach. Tap me any time.'], ['☕ صباح الفل! جاهز نلعب شوية؟', '☕ Morning! Ready to play a bit?']]
   };
+  const STATE_OF = { ok: 'impressed', retry: 'impressed', bad: 'warning', sus: 'suspicious', roast: 'roasting', bad2: 'thinking', done: 'impressed', doneTop: 'celebrating', pzok: 'celebrating', pzbad: 'suspicious', hype: 'hype', hello: 'idle' };
+  const TONE = { impressed: 'good', hype: 'good', celebrating: 'good', good: 'good', warning: 'bad', suspicious: 'bad', bad: 'bad', roasting: 'roast' };
   function mountFloat(el) {
     F.el = el; F.greeted = false;
     el.innerHTML = `<div class="cf-bubble" role="status" aria-live="polite" hidden><button class="cf-x" aria-label="${L('إخفاء', 'Dismiss')}">${icon('x')}</button><p class="cf-text"></p><button class="cf-ask">${icon('chat')} ${L('اسأله', 'Ask')}</button></div>
@@ -127,14 +132,14 @@
   function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function sessionStorageSet(k) { try { sessionStorage.setItem(k, '1'); } catch (e) {} }
   function floatVis() { if (!F.el) return; const d = document.getElementById('drawer'); const off = !Store.s.settings.coachFloat || App.cur === 'coach' || (d && d.classList.contains('open')); F.el.hidden = off; if (off) hideBubble(); }
-  function hideBubble() { if (!F.el) return; clearTimeout(F.t); clearInterval(F.typer); const b = F.el.querySelector('.cf-bubble'); if (b) b.hidden = true; F.el.classList.remove('is-talking', 'mood-good', 'mood-bad'); }
+  function hideBubble() { if (!F.el) return; clearTimeout(F.t); clearInterval(F.typer); const b = F.el.querySelector('.cf-bubble'); if (b) b.hidden = true; F.el.classList.remove('is-talking'); coachState(F.el, 'idle'); }
   function say(text, mood = '') {
     if (!F.el || F.el.hidden) return; const b = F.el.querySelector('.cf-bubble'), p = F.el.querySelector('.cf-text');
-    clearTimeout(F.t); clearInterval(F.typer); F.el.classList.remove('mood-good', 'mood-bad', 'is-thinking'); if (mood) F.el.classList.add('mood-' + mood);
-    b.hidden = false; b.dataset.mood = mood; p.textContent = ''; F.el.classList.add('is-talking');
+    clearTimeout(F.t); clearInterval(F.typer); F.el.classList.remove('is-thinking'); coachState(F.el, mood || 'idle');
+    b.hidden = false; b.dataset.mood = TONE[mood] || ''; p.textContent = ''; F.el.classList.add('is-talking');
     const still = document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const words = text.split(' '); let i = 0;
-    const end = () => { clearInterval(F.typer); p.textContent = text; F.el.classList.remove('is-talking'); F.t = setTimeout(hideBubble, Math.max(4500, text.length * 70)); };
+    const end = () => { clearInterval(F.typer); p.textContent = text; F.el.classList.remove('is-talking'); F.t = setTimeout(() => { hideBubble(); coachState(F.el, 'idle'); }, Math.max(4500, text.length * 70)); };
     if (still) return end();
     F.typer = setInterval(() => { i++; p.textContent = words.slice(0, i).join(' '); if (i >= words.length) end(); }, 110);
   }
@@ -142,12 +147,12 @@
     const now = Date.now();
     if (kind === 'ok' && !data.force && (now - F.last < 9000 || Math.random() > .4)) return;
     F.last = now; let k = kind;
-    if (kind === 'bad' && data.n >= 2) k = 'bad2';
+    if (kind === 'bad') k = data.fast ? 'roast' : data.n >= 2 ? 'bad2' : Math.random() < .35 ? 'sus' : 'bad';
     if (kind === 'done' && data.acc >= .99) k = 'doneTop';
-    const line = pick(LINES[k] || LINES.ok); const t = L(line[0], line[1]).replace('{acc}', App.pct(data.acc).replace(/[⁦⁩]/g, ''));
-    say(t, ['ok', 'retry', 'done', 'doneTop', 'pzok', 'hello'].includes(k) ? 'good' : ['bad', 'bad2', 'pzbad'].includes(k) ? 'bad' : '');
+    const line = pick(LINES[k] || LINES.ok); const t = L(line[0], line[1]).replace('{acc}', App.pct(data.acc).replace(/[\u2066\u2069]/g, ''));
+    say(t, STATE_OF[k] || 'idle');
   }
-  window.Coach = { mountDrawer, mountFloat, toggle, refreshCtx, ask, action, say, react, open: (q, o) => { toggle(true); if (q) ask(q, o); } };
+  window.Coach = { mountDrawer, mountFloat, toggle, refreshCtx, ask, action, say, react, LINES, STATE_OF, open: (q, o) => { toggle(true); if (q) ask(q, o); } };
   document.addEventListener('cap', () => { render(); C.hosts.forEach(h => { if (h.isConnected && App.cap.dictation && h.querySelector('[data-mic]')?.hidden) bindHost(h); }); });
 
   App.uciToSan = (fen, pv, n = 8) => { const g = new Chess(fen); const out = []; for (const u of pv.slice(0, n)) { const m = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); if (!m) break; out.push(m.san); } return out; };
@@ -159,8 +164,13 @@
     const P = (App.pending && App.pending.coach) || null; App.pending = null; const live = App.live;
     let g = new Chess(); if (P && P.moves) P.moves.forEach(m => g.move(m)); else if (P && P.fen) g.load(P.fen);
     el.innerHTML = `
-    <div class="head"><div><div class="kicker">${L('مدربك الشخصي', 'Your personal coach')}</div><h1>${L('الأستاذ', 'AI Grandmaster')}</h1><p class="lead">${L('ضع أي موقف على الرقعة. الأستاذ يرى ما تراه، ويقرأ تحليل المحرك وتاريخ تدريبك قبل أن يجيب.', 'Set up any position. The Grandmaster sees what you see and reads the engine analysis and your training history before answering.')}</p></div>
+    <div class="head"><div><div class="kicker">${L('مدربك الشخصي', 'Your personal coach')}</div><h1>${L('المدرب الذكي', 'AI Coach')}</h1><p class="lead">${L('حط أي موقف على الرقعة. يوسف شايف اللي إنت شايفه، وبيقرا تحليل المحرك وتاريخ تدريبك قبل ما يرد.', 'Set up any position. Youssef sees what you see and reads the engine analysis and your training history before answering.')}</p></div>
       <div class="acts"><button class="btn s" id="cLoad">${icon('upload')} ${L('تحميل FEN أو PGN', 'Load FEN / PGN')}</button><button class="btn s ghost" id="cReset">${L('الوضع الابتدائي', 'Start position')}</button></div></div>
+    <section class="cfc"><div class="cfc-av" id="cfcAv">${CoachFace()}</div>
+      <div class="cfc-body"><div class="kicker">${L('تعرّف على مدربك', 'Meet your coach')}</div><h2>${L('الكوتش يوسف', 'Coach Youssef')} <span class="tag gold">GRANDIQ</span></h2>
+        <p class="sm muted">${L('شاب مصري بمستوى أستاذ كبير. وشه بيتغير حسب اللي بيحصل على الرقعة: بيفكر معاك، بينبهر بنقلاتك الحلوة، بيحذّرك من غير إحراج، وساعات بيهزّر لو استعجلت 😄', 'A young Egyptian coach of grandmaster strength. His face follows the board: he thinks with you, gets impressed by good moves, warns you without embarrassment, and teases a little when you rush 😄')}</p>
+        <div class="cfc-say" id="cfcSay" aria-live="polite"></div>
+        <div class="cfc-chips" id="cfcChips">${[['idle', '😌', 'هادي', 'Calm'], ['thinking', '🤔', 'بيفكر', 'Thinking'], ['impressed', '😎', 'منبهر', 'Impressed'], ['hype', '🔥', 'متحمس', 'Hyped'], ['warning', '⚠️', 'بيحذّر', 'Warning'], ['suspicious', '🧐', 'مستغرب', 'Suspicious'], ['celebrating', '🎉', 'بيحتفل', 'Celebrating'], ['roasting', '😏', 'بيهزّر', 'Teasing']].map(([k, e, a, en]) => `<button data-st="${k}">${e} ${L(a, en)}</button>`).join('')}</div></div></section>
     <div class="arena">
       <div><div class="board-col"><div id="cEv"></div><div class="grow bsize" id="cB"></div></div>
         <div class="panel" style="margin-top:14px"><div class="sect-h" style="margin-bottom:8px"><h3>${L('تحليل المحرك', 'Engine lines')}</h3><span class="more xs muted" id="cDepth"></span></div><div id="cLines" class="sm"></div>
@@ -188,5 +198,12 @@
     $('#cLoad').onclick = () => { const { el: o, close } = App.dlg(L('تحميل موقف', 'Load a position'), `<textarea class="input" dir="ltr" id="ldT" placeholder="FEN / PGN"></textarea><p class="sm badc" id="ldE" style="min-height:22px"></p><button class="btn pri" id="ldOk">${L('تحميل', 'Load')}</button>`);
       o.querySelector('#ldOk').onclick = () => { const v = o.querySelector('#ldT').value.trim(); const t = new Chess(); const ok = v.split('/').length === 8 ? t.load(v) : t.load_pgn(v, { sloppy: true }); if (!ok) { o.querySelector('#ldE').textContent = L('تعذّرت القراءة. تأكد من الصيغة.', 'Could not read it. Check the format.'); return; } g = t; close(); refresh(); }; o.querySelector('#ldT').focus(); };
     bindHost($('#cChat')); refresh(); if (P && P.q) Coach.ask(P.q);
+    const SAMPLE = { idle: 'hello', thinking: 'bad2', impressed: 'ok', hype: 'hype', warning: 'bad', suspicious: 'sus', celebrating: 'pzok', roasting: 'roast' };
+    let ty = null; const demo = (st, speak) => { const av = $('#cfcAv'); const pool = LINES[SAMPLE[st]]; const line = L(...pool[Math.floor(Math.random() * pool.length)]); coachState(av, st); av.classList.add('is-talking');
+      $('#cfcChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === st)); const box = $('#cfcSay'); const w = line.split(' '); let i = 0; clearInterval(ty);
+      ty = setInterval(() => { i++; box.textContent = w.slice(0, i).join(' '); if (i >= w.length) { clearInterval(ty); setTimeout(() => av.classList.remove('is-talking'), 300); } }, 95);
+      if (speak && App.Voice) App.Voice.speak(App.spoken(line.replace(/[^\p{L}\p{N}\s.,؟?!،]/gu, ''), App.lang() === 'en' ? 'en' : 'ar'), { lang: App.lang() === 'en' ? 'en' : 'ar' }).catch(() => {}); };
+    $('#cfcChips').onclick = e => { const b = e.target.closest('[data-st]'); if (b) demo(b.dataset.st, true); };
+    demo('idle', false);
   };
 })();

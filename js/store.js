@@ -5,7 +5,7 @@
   const DAY = 864e5;
   const defaults = () => ({
     v: 1, updated: 0,
-    settings: { look: 'dark', lang: 'ar', board: 'walnut', pieces: 'wood', speed: 'normal', view3d: false, lite: null, rail: false, coords: true, motion: 'on', engine: true, goal: 20, name: '', voice: 'buttery', dests: true, coachFloat: true, sounds: true, lessonSound: true, lessonRate: 1, scene: 'studio', ambience: false },
+    settings: { look: 'dark', lang: 'ar', board: 'grandiq', pieces: 'grandiq', speed: 'normal', view3d: false, lite: null, rail: false, coords: true, motion: 'on', engine: true, goal: 20, name: '', voice: 'buttery', dests: true, coachFloat: true, sounds: true, lessonSound: true, lessonRate: 1, scene: 'studio', ambience: false },
     repertoire: [], games: [], srs: {}, puzzles: {}, notes: [], lastOpening: null, lastLine: null, ach: {}, xp: 0, path: {}, bestCombo: 0, custom: []
   });
   const S = {
@@ -15,6 +15,8 @@
     load() {
       try { const a = JSON.parse(localStorage.getItem(LS)); if (a && a.v) this.s = merge(defaults(), a); } catch (e) {}
       if (this.s.settings.skin) { delete this.s.settings.skin; delete this.s.settings.tilt; }
+      /* هوية GRANDIQ: نقل الرقعة والقطع الافتراضية القديمة للجديدة مرة واحدة */
+      if (!this.s.settings.brand) { if (this.s.settings.board === 'walnut') this.s.settings.board = 'grandiq'; if (this.s.settings.pieces === 'wood') this.s.settings.pieces = 'grandiq'; this.s.settings.brand = 'grandiq'; }
       try { const b = JSON.parse(localStorage.getItem(LSE)); if (Array.isArray(b)) this.ev = b; } catch (e) {}
       this.inject();
     },

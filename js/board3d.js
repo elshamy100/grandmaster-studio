@@ -64,7 +64,7 @@
     let mats, pcs = {}, raf = 0, anims = [], camT = null; const ray = new T.Raycaster(), v2 = new T.Vector2();
     const restyle = () => { const sc = window.App && App.Scenes ? App.Scenes.SCENES[App.Scenes.cur()] : null; if (sc) { key.color.set(sc.key); hemi.color.set(sc.hemiSky); hemi.groundColor.set(sc.hemiGround); rim.color.set(sc.rim); R.toneMappingExposure = sc.exp; }
       mats = materials(B.o.pieces); if (topMat.map) topMat.map.dispose(); topMat.map = boardTexture(B.o.board); topMat.needsUpdate = true;
-      frameMat.color.set(B.o.board === 'marble' || B.o.board === 'graphite' ? 0x1a212c : B.o.board === 'tournament' ? 0x2e3826 : B.o.board === 'rosewood' ? 0x46281c : 0x30291f).convertSRGBToLinear();
+      frameMat.color.set(B.o.board === 'grandiq' ? 0x0d1424 : B.o.board === 'marble' || B.o.board === 'graphite' ? 0x1a212c : B.o.board === 'tournament' ? 0x2e3826 : B.o.board === 'rosewood' ? 0x46281c : 0x30291f).convertSRGBToLinear();
       Object.values(pcs).forEach(g => { const m = mats[g.userData.p[0]]; g.traverse(o => { if (o.isMesh) o.material = m; }); }); inval(); };
     const camGoal = () => { const s = B.o.orientation === 'w' ? 1 : -1; return new T.Vector3(0, 12.6, 10.2 * s); };
     cam.position.copy(camGoal()).multiplyScalar(1.25); cam.lookAt(0, -.9, 0); camT = { from: cam.position.clone(), to: camGoal(), t0: performance.now(), d: 900 };
@@ -92,7 +92,7 @@
     }
     const plane = (sq, color, op, y = .004, size = 1) => { const p = sqPos(sq); const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, y, p.z); marksG.add(m); return m; };
     let sel = null, destMeshes = [];
-    function marks3(m) { marksG.clear(); (m.last || []).forEach(s => plane(s, 0xc9a96e, .38)); if (m.check) plane(m.check, 0xd9464a, m.mate ? .75 : .55); (m.target || []).forEach(s => plane(s, 0x8fa9c4, .45)); (m.hint || []).forEach(s => plane(s, 0x46b98a, .45)); if (sel) plane(sel, 0x8fa9c4, .5);
+    function marks3(m) { marksG.clear(); (m.last || []).forEach(s => plane(s, 0x22d3ee, .4)); if (m.check) plane(m.check, 0xd9464a, m.mate ? .75 : .55); (m.target || []).forEach(s => plane(s, 0x8fa9c4, .45)); (m.hint || []).forEach(s => plane(s, 0x46b98a, .45)); if (sel) plane(sel, 0x8fa9c4, .5);
       destMeshes.forEach(d => marksG.add(d)); inval(); }
     function clearSel() { sel = null; destMeshes = []; marks3(B.marks); }
     function select(sq) { const g = pcs[sq]; const c = B.movableColor(); if (!g || !c || g.userData.p[0] !== c) { clearSel(); return false; }
@@ -104,7 +104,7 @@
       if (sel && sel !== sq) { const own = pcs[sq] && pcs[sq].userData.p[0] === B.movableColor(); if (!own) { const from = sel; clearSel(); B.attempt(from, sq); return; } }
       if (sel === sq) { clearSel(); return; } select(sq); };
     R.domElement.addEventListener('pointerdown', onDown);
-    function arrows(list) { arrowsG.clear(); const col = { gold: 0xc9a96e, ok: 0x46b98a, bad: 0xd96d70, steel: 0x8fa9c4, user: 0x46b98a, userR: 0xd96d70, userB: 0x8fa9c4 };
+    function arrows(list) { arrowsG.clear(); const col = { gold: 0xeab308, ok: 0x10b981, bad: 0xf87171, steel: 0x38bdf8, user: 0x22d3ee, userR: 0xf87171, userB: 0xeab308 };
       list.forEach(a => { const p1 = sqPos(a.from), p2 = sqPos(a.to); const dx = p2.x - p1.x, dz = p2.z - p1.z, L = Math.hypot(dx, dz); const mat = new T.MeshBasicMaterial({ color: col[a.color || 'gold'], transparent: true, opacity: .8, depthWrite: false });
         const shaft = new T.Mesh(new T.PlaneGeometry(.16, L - .45), mat); shaft.rotation.x = -Math.PI / 2; const ang = Math.atan2(dx, dz); shaft.rotation.z = ang + Math.PI; shaft.position.set(p1.x + dx * (L - .45) / 2 / L, .02, p1.z + dz * (L - .45) / 2 / L);
         const head = new T.Mesh(new T.CircleGeometry(.3, 3), mat); head.rotation.x = -Math.PI / 2; head.rotation.z = ang - Math.PI / 2 + Math.PI; head.position.set(p2.x - dx * .3 / L, .021, p2.z - dz * .3 / L); arrowsG.add(shaft, head); }); inval(); }

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">الأستاذ</string>
-    <string name="title_activity_main">الأستاذ</string>
+    <string name="app_name">GRANDIQ</string>
+    <string name="title_activity_main">GRANDIQ</string>
     <string name="package_name">io.github.elshamy100.grandmaster</string>
     <string name="custom_url_scheme">io.github.elshamy100.grandmaster</string>
 </resources>

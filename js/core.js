@@ -108,7 +108,7 @@
     document.querySelectorAll('[data-v]').forEach(a => a.dataset.v === navName ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     const at = document.querySelector('.tabs [aria-current]'); if (at) { const t = at.parentElement; t.scrollTo({ left: at.offsetLeft - (t.clientWidth - at.offsetWidth) / 2, behavior: 'smooth' }); }
     const t = NAV.find(n => n[0] === navName); document.querySelector('.crumb').textContent = t ? L(t[2], t[3]) : '';
-    document.title = (t ? L(t[2], t[3]) + ' · ' : '') + L('استوديو الأستاذ الكبير', 'Grandmaster Studio');
+    document.title = (t ? L(t[2], t[3]) + ' · ' : '') + 'GRANDIQ';
     const el = document.getElementById('view'); el.innerHTML = ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     App.tok = (App.tok || 0) + 1; const tk = App.tok; App.live = () => App.tok === tk;
     const r = App.views[view](el, param); App.cleanup = typeof r === 'function' ? r : null; animateRings(el); scrollTo({ top: 0 });
@@ -125,7 +125,7 @@
     <div class="main">
       <div class="chrome">
         <header class="top">
-          <a class="logo" href="#overview"><span class="logo-mark"><svg viewBox="0 0 100 100" width="26" height="26"><use href="#P-k" fill="url(#gold-g)" stroke="#6b5329" stroke-width="2.2"/></svg></span><div><b>${L('استوديو الأستاذ', 'Grandmaster Studio')}</b><small>${L('أكاديمية الشطرنج الذكية', 'Chess Academy AI')}</small></div></a>
+          <a class="logo" href="#overview" aria-label="GRANDIQ"><img class="logo-mark" src="brand/emblem-96.png" width="38" height="38" alt=""><div><b class="wordmark">GRAND<span>IQ</span></b><small>${L('فكّر أبعد من الرقعة', 'Think beyond the board')}</small></div></a>
           <button class="search" id="searchBtn">${icon('search')}<span class="lbl">${L('ابحث: افتتاحية، تفريعة، لغز', 'Search openings, lines, puzzles')}</span><kbd>Ctrl K</kbd></button>
           <button class="ib lang" id="langBtn" aria-label="${L('English', 'العربية')}">${L('EN', 'ع')}</button>
           <button class="ib" id="themeBtn" aria-label="${L('المظهر', 'Theme')}"></button>
@@ -236,7 +236,7 @@
       ${sw('coachFloat', L('المدرب على جنب الشاشة', 'Coach on the side of the screen'), L('يوسف يظهر في الركن ويعلّق على نقلاتك', 'Youssef appears in the corner and reacts to your moves'))}
       <div class="set"><div>${L('صوت المدرب', 'Coach voice')}<small>${App.cap.tts ? L('عند الضغط على «استمع»', 'When you press "Listen"') : L('متاح داخل Claude', 'Available inside Claude')}</small></div><select class="input" id="sVoice" style="width:auto">${[['buttery', L('دافئ', 'Warm')], ['airy', L('خفيف', 'Airy')], ['glassy', L('واضح', 'Clear')], ['rounded', L('عميق', 'Deep')]].map(([v, t]) => `<option value="${v}" ${s.voice === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <h3 style="margin:22px 0 6px">${L('المدرب خارج Claude (Gemini مجاني)', 'Coach outside Claude (free Gemini)')}</h3>
-      <p class="sm muted" style="margin-bottom:10px">${L('داخل Claude يرد الأستاذ تلقائيًا. في تطبيق الموبايل أو المتصفح العادي ضع مفتاح Gemini مجانيًا من', 'Inside Claude the coach replies on its own. In the mobile app or a normal browser, add a free Gemini key from')} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--steel)">aistudio.google.com/apikey</a>. ${L('يُحفظ المفتاح على هذا الجهاز فقط ولا يدخل النسخة الاحتياطية. في الخطة المجانية قد تستخدم Google المحادثات لتحسين خدماتها.', 'The key stays on this device only and is not included in backups. On the free tier Google may use conversations to improve its products.')}</p>
+      <p class="sm muted" style="margin-bottom:10px">${L('داخل Claude يرد يوسف تلقائيًا. في تطبيق الموبايل أو المتصفح العادي ضع مفتاح Gemini مجانيًا من', 'Inside Claude the coach replies on its own. In the mobile app or a normal browser, add a free Gemini key from')} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--steel)">aistudio.google.com/apikey</a>. ${L('يُحفظ المفتاح على هذا الجهاز فقط ولا يدخل النسخة الاحتياطية. في الخطة المجانية قد تستخدم Google المحادثات لتحسين خدماتها.', 'The key stays on this device only and is not included in backups. On the free tier Google may use conversations to improve its products.')}</p>
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px"><label class="sm muted">${L('مفتاح Gemini API', 'Gemini API key')}<input class="input" id="gKey" type="password" dir="ltr" autocomplete="off" placeholder="AIza…" value="${esc(App.Gemini ? App.Gemini.key() : '')}"></label><label class="sm muted">${L('الموديل (اختياري)', 'Model (optional)')}<input class="input" id="gModel" dir="ltr" placeholder="${App.Gemini ? App.Gemini.DEF : ''}" value="${esc(App.Gemini ? App.Gemini.raw() : '')}"></label></div>
       <div class="tags" style="margin-top:10px;align-items:center"><button class="btn s" id="gSave">${icon('check')} ${L('احفظ واختبر', 'Save & test')}</button><button class="btn s ghost" id="gClear">${L('امسح المفتاح', 'Remove key')}</button><span class="sm" id="gSt"></span></div>
       <h3 style="margin:22px 0 10px">${L('بياناتك', 'Your data')}</h3>

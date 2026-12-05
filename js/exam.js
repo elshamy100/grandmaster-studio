@@ -31,7 +31,7 @@
     const $ = q => el.querySelector(q);
     let g = null, wait = false;
     const b = new ChessUI.Board($('#exB'), Object.assign(App.boardOpts({ orientation: op.side }), { mode: '2d', interactive: true, movable: () => (!wait && qs[k] && qs[k].t === 'move') ? g.turn() : null, legal: sq => App.legalFor(g)(sq), onMove: (f, t, p) => answerMove({ from: f, to: t, promotion: p || 'q' }) }));
-    const face = m => { $('#exAv').classList.remove('mood-good', 'mood-bad'); if (m) $('#exAv').classList.add('mood-' + m); };
+    const face = m => coachState($('#exAv'), m === 'good' ? 'impressed' : m === 'bad' ? 'suspicious' : m || 'idle');
     function ask() {
       const q = qs[k]; wait = false; $('#exK').textContent = `${k + 1} / ${qs.length}`; $('#exBar').style.width = (k / qs.length * 100) + '%'; $('#exFb').hidden = true; $('#exOpts').innerHTML = ''; face('');
       const upto = q.t === 'move' ? q.p : q.p + 1; g = App.finalGame(mv.slice(0, upto)); const last = g.history({ verbose: true }).slice(-1)[0];
@@ -63,7 +63,7 @@
       Store.log({ k: 'ex', o: op.id, l: line.id, ok: pass ? 1 : 0, sc: pct });
       if (pass) { const first = FX.mark(op.id, line.id, 'x'); FX.sound('win'); FX.burst(['✅', '🎉', '⭐', '🏆'], 36); FX.xp(first ? 100 : 25); Store.notify(L(`✅ نجحت في امتحان «${D.ln(op, line)}»`, `✅ Passed the "${D.ln(op, line)}" exam`)); }
       else FX.sound('bad');
-      face(pass ? 'good' : 'bad');
+      face(pass ? 'celebrating' : 'thinking');
       $('#exEnd').innerHTML = `<div class="ex-res ${pass ? 'pass' : 'fail'}"><div class="big">${pass ? '✅' : '📚'}</div><b>${pass ? L('نجحت! التفريعة اتعلّم عليها ✅', 'Passed! The line is now marked ✅') : L('لسه شوية', 'Not yet')}</b>
         <div class="num" style="font-size:28px;margin:6px 0">${Math.round(pct * 100)}%</div><p class="sm muted">${L(`${score} من ${qs.length} صح`, `${score} of ${qs.length} correct`)}</p>
         ${!pass && wrong.length ? `<p class="sm" style="margin-top:8px">${L('راجع دول:', 'Review these:')} ${wrong.map(q => san(mv[q.p] + (q.t === 'reply' ? ' → ' + q.right : ''))).join('، ')}</p>` : ''}

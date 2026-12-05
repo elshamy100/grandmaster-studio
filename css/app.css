@@ -1,30 +1,36 @@
 /*
-VOICE   Grandmaster Studio: هادئ، دقيق، احترافي. غرفة تدريب خاصة لا لوحة تحكم.
-IDEA    استوديو خشبي ليلي: الرقعة على طاولة العمل في المركز، والأدوات على حوافها كما في غرفة تحليل.
-PICTURE الرقعة الحقيقية التفاعلية بأكبر حجم ممكن في كل شاشة عمل؛ مجسم ملك ثلاثي الأبعاد شعارًا.
-COLOUR  Midnight Graphite للسطوح، عاج وجوز للرقعة، شامباني للقرار المهم فقط، أزرق فولاذي للمعلومة.
-TYPE    Alexandria + IBM Plex Sans Arabic للعربية، Manrope + Inter للإنجليزية، Inter أرقامًا للتدوين.
+VOICE   GRANDIQ: أكاديمية شطرنج مستقبلية. فخامة الشطرنج الملكي + دقة الذكاء الاصطناعي. هادئ، ذكي، واثق.
+IDEA    غرفة تحليل ليلية: سطوح زجاجية داكنة بحدود رفيعة، وضوء سماوي للذكاء، وذهب ملكي للإنجاز فقط.
+PICTURE الرقعة التفاعلية بأكبر حجم، والشعار (التاج + G) في الهيدر، والمدرب يوسف بريأكشنات حية.
+COLOUR  Obsidian #060911، لوحات #0D1424/#141E33، حدود #1E2E4A، Cyber Cyan #22D3EE أساسي، Emerald #10B981 للتقدم، Royal Gold #EAB308 للتمييز.
+TYPE    IBM Plex Sans Arabic للنص العربي، Space Grotesk للعناوين والأرقام والإنجليزي، أرقام متساوية العرض.
 */
 :root{
-  --bg:#0B0F16;--bg2:#111824;--el:#192332;--el2:#1F2B3D;--line:#293547;--line2:#33425a;
-  --ink:#EEF1F5;--ink2:#C9D1DC;--muted:#8E9AAB;--faint:#5F6B7D;
-  --acc:#C9A96E;--acc2:#E2C994;--acc-ink:#1B1508;--acc-soft:rgba(201,169,110,.12);
-  --steel:#8FA9C4;--steel-soft:rgba(143,169,196,.13);
-  --ok:#46B98A;--ok-soft:rgba(70,185,138,.14);--warn:#E6A85C;--warn-soft:rgba(230,168,92,.14);--bad:#D96D70;--bad-soft:rgba(217,109,112,.14);
-  --sh1:0 1px 2px rgba(0,0,0,.35);--sh2:0 18px 40px -18px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.3);--sh3:0 40px 90px -30px rgba(0,0,0,.8),0 12px 30px -12px rgba(0,0,0,.55);
+  --bg:#060911;--bg2:#0D1424;--el:#141E33;--el2:#1A2740;--line:#1E2E4A;--line2:#2A3E60;
+  --ink:#F8FAFC;--ink2:#CBD5E1;--muted:#94A3B8;--faint:#64748B;
+  --acc:#22D3EE;--acc2:#38BDF8;--acc-ink:#03141B;--acc-soft:rgba(34,211,238,.12);
+  --gold:#EAB308;--gold2:#F59E0B;--gold-soft:rgba(234,179,8,.13);
+  --steel:#38BDF8;--steel-soft:rgba(56,189,248,.12);
+  --ok:#10B981;--ok-soft:rgba(16,185,129,.14);--warn:#F59E0B;--warn-soft:rgba(245,158,11,.14);--bad:#F87171;--bad-soft:rgba(248,113,113,.13);
+  --glow:0 0 0 1px rgba(34,211,238,.35),0 8px 28px -10px rgba(34,211,238,.55);
+  --glass:rgba(13,20,36,.72);
+  --sh1:0 1px 2px rgba(0,0,0,.45);--sh2:0 18px 40px -18px rgba(0,0,0,.8),0 2px 8px rgba(0,0,0,.35);--sh3:0 40px 90px -30px rgba(0,0,0,.85),0 12px 30px -12px rgba(0,0,0,.6);
   --r:14px;--rs:9px;
-  --fh:'Alexandria','IBM Plex Sans Arabic',system-ui,sans-serif;--fb:'IBM Plex Sans Arabic','Inter',system-ui,sans-serif;--fn:'Inter','IBM Plex Sans Arabic',system-ui,sans-serif;
+  --fh:'Space Grotesk','IBM Plex Sans Arabic',system-ui,sans-serif;--fb:'IBM Plex Sans Arabic','Space Grotesk',system-ui,sans-serif;--fn:'Space Grotesk','IBM Plex Sans Arabic',system-ui,sans-serif;
   --ease:cubic-bezier(.2,.75,.2,1);--pc-dur:240ms;--rail:236px;
   color-scheme:dark;
 }
-:lang(en){--fh:'Manrope','Inter',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif}
+:lang(en){--fb:'Space Grotesk','IBM Plex Sans Arabic',system-ui,sans-serif}
 html[data-look=light]{
-  --bg:#F4EEE3;--bg2:#EDE5D6;--el:#FBF8F2;--el2:#FFFFFF;--line:#DED3C1;--line2:#CDBFA8;
-  --ink:#2A2119;--ink2:#43372B;--muted:#7A6A58;--faint:#A3937F;
-  --acc:#9C7A3C;--acc2:#7E6030;--acc-ink:#FFF9EE;--acc-soft:rgba(156,122,60,.12);
-  --steel:#4F6E8F;--steel-soft:rgba(79,110,143,.12);
-  --ok:#2F8F68;--ok-soft:rgba(47,143,104,.12);--warn:#B87A2E;--warn-soft:rgba(184,122,46,.13);--bad:#B9474B;--bad-soft:rgba(185,71,75,.11);
-  --sh1:0 1px 2px rgba(60,40,20,.08);--sh2:0 16px 36px -20px rgba(60,40,20,.35),0 2px 6px rgba(60,40,20,.08);--sh3:0 36px 80px -32px rgba(60,40,20,.45),0 10px 24px -12px rgba(60,40,20,.2);
+  --bg:#EEF2F8;--bg2:#E3E9F2;--el:#F8FAFD;--el2:#FFFFFF;--line:#D3DCE9;--line2:#BCC8DA;
+  --ink:#0B1324;--ink2:#1E293B;--muted:#516079;--faint:#8693A8;
+  --acc:#0891B2;--acc2:#0E7490;--acc-ink:#FFFFFF;--acc-soft:rgba(8,145,178,.11);
+  --gold:#B45309;--gold2:#D97706;--gold-soft:rgba(180,83,9,.1);
+  --steel:#0369A1;--steel-soft:rgba(3,105,161,.1);
+  --ok:#047857;--ok-soft:rgba(4,120,87,.11);--warn:#B45309;--warn-soft:rgba(180,83,9,.12);--bad:#DC2626;--bad-soft:rgba(220,38,38,.1);
+  --glow:0 0 0 1px rgba(8,145,178,.3),0 8px 24px -12px rgba(8,145,178,.45);
+  --glass:rgba(248,250,253,.8);
+  --sh1:0 1px 2px rgba(15,23,42,.08);--sh2:0 16px 36px -20px rgba(15,23,42,.3),0 2px 6px rgba(15,23,42,.06);--sh3:0 36px 80px -32px rgba(15,23,42,.4),0 10px 24px -12px rgba(15,23,42,.15);
   color-scheme:light;
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -672,3 +678,116 @@ html[data-scene=garden] .bd3{background:radial-gradient(ellipse at 50% 20%,#cfe9
 .scn-cafe .scbg{background:radial-gradient(ellipse at 50% 25%,#5a3a22,#1a0f08)}.scn-hall .scbg{background:radial-gradient(ellipse at 50% 20%,#24365a,#070b16)}.scn-garden .scbg{background:radial-gradient(ellipse at 50% 20%,#cfe9ff,#5c8a4c)}
 .swatch:disabled{opacity:.5;cursor:not-allowed}
 @media (max-width:760px){.perf{grid-template-columns:minmax(0,1fr);gap:30px}.perf>section{grid-column:1/-1!important}}
+
+/* ───────── هوية GRANDIQ: زجاج ناعم، حدود رفيعة، توهج سماوي، ذهب ملكي ───────── */
+body{font-variant-numeric:tabular-nums;background:radial-gradient(1200px 600px at 85% -10%,rgba(34,211,238,.07),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(234,179,8,.05),transparent 60%),var(--bg);background-attachment:fixed}
+html[data-look=light] body{background:var(--bg)}
+.num,.san,.tag.num,.timer,.metric b{font-variant-numeric:tabular-nums}
+.chrome{background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(34,211,238,.08)}
+.logo{gap:11px}
+img.logo-mark{width:38px;height:38px;border-radius:11px;border:1px solid rgba(34,211,238,.35);box-shadow:0 0 18px -4px rgba(34,211,238,.6);object-fit:cover;background:#060911}
+.wordmark{font:700 17px/1 var(--fh)!important;letter-spacing:.14em;color:var(--ink);direction:ltr;unicode-bidi:isolate}
+.wordmark span{color:var(--gold);text-shadow:0 0 14px rgba(234,179,8,.45)}
+.logo small{letter-spacing:.02em}
+.panel,.op,.pcard,.rung,.cal .d,.potd,.dialog,.lesson,.cf-bubble,.ls-cap,.fb{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.panel,.op,.pcard,.rung{background:var(--glass);border-color:var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.btn.pri{box-shadow:var(--glow)}
+.btn.pri:hover{box-shadow:0 0 0 1px rgba(56,189,248,.5),0 10px 30px -8px rgba(34,211,238,.7)}
+.btn:focus-visible,.ib:focus-visible{outline-color:var(--acc)}
+.tag.gold{border-color:transparent;background:var(--gold-soft);color:var(--gold)}
+.xpchip .lv{color:var(--gold)}.xpchip .xpbar i{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.pstep.done{border-color:color-mix(in srgb,var(--gold) 50%,var(--line))}
+.nav a[aria-current=page]::before{box-shadow:0 0 12px var(--acc)}
+.tabs a[aria-current=page]{box-shadow:inset 0 -2px 0 var(--acc),0 6px 18px -12px var(--acc)}
+.ring circle:last-child{filter:drop-shadow(0 0 4px rgba(34,211,238,.5))}
+.cf-ring,.ls-av,.ls-mini,.sigil{box-shadow:0 0 0 2px var(--acc),0 0 22px -6px var(--acc)}
+.cf-tag{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--acc-ink)}
+.metric b{font-family:var(--fh)}
+h1,h2{letter-spacing:-.015em}
+/* رقعة GRANDIQ: فاتح #DCE6F2 وداكن #1E2D47، النقلة الأخيرة سماوي، المختار ذهبي */
+.th-grandiq{--sl:#DCE6F2;--sd:#1E2D47;--tex:linear-gradient(160deg,rgba(255,255,255,.25),transparent 60%);--tex-d:linear-gradient(160deg,rgba(56,189,248,.08),transparent 60%);--fr:linear-gradient(150deg,#141E33,#0A1020 55%,#111A2E);--fr-tex:none;--fr-in:#22D3EE;--hl-last:rgba(34,211,238,.42);--hl-sel:rgba(234,179,8,.5);--dot:rgba(6,9,17,.35)}
+.th-grandiq .bd-frame{box-shadow:var(--sh3),0 0 0 1px rgba(34,211,238,.25),0 0 40px -12px rgba(34,211,238,.45)}
+.th-grandiq .bd-frame::after{box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 0 2px rgba(34,211,238,.35)}
+.th-grandiq .sq.last::after{background:var(--hl-last);box-shadow:inset 0 0 0 2px rgba(34,211,238,.75)}
+.th-grandiq .sq.d .co{color:#9FB4D3}.th-grandiq .sq:not(.d) .co{color:#1E2D47}
+.evalv i,.evalh i{background:linear-gradient(#F8FAFC,#CBD5E1)}
+.evalv,.evalh{background:#0B1222}
+
+/* ───────── يوسف: بورتريه واقعي وريأكشنات ───────── */
+.cface-wrap{display:block;width:100%;height:100%;overflow:hidden}
+.cface-wrap .cface{width:100%;height:auto;display:block;overflow:visible}
+.cf-ring .cface,.ls-av .cface,.ls-mini .cface,.sigil .cface,.cfc-av .cface{transform:scale(1.32) translateY(9%);margin:0!important}
+.cface .cf-head{transform-box:view-box;transform-origin:100px 150px;animation:cfbreath2 6s ease-in-out infinite}
+@keyframes cfbreath2{50%{transform:translateY(.7px) rotate(-.6deg)}}
+.cface .cf-eyes .eye{transform-box:fill-box;transform-origin:center;animation:cfblink 5.4s infinite}
+.cface .cf-eyes .eye.R{animation-delay:.02s}
+.cface .m{opacity:0;transition:opacity .18s}.cface .m-neutral{opacity:1}
+.cface .cf-hand{opacity:0;transform:translateY(46px);transition:opacity .35s,transform .45s var(--ease)}
+.cface .cf-think,.cface .cf-spark,.cface .cf-warn,.cface .cf-lines,.cface .cf-happy{opacity:0;transition:opacity .3s}
+.cface .pu,.cface .lid,.cface .lash,.cface .cf-brows path,.cface .cf-eyes{transition:transform .35s var(--ease);transform-box:fill-box;transform-origin:center}
+/* thinking */
+:is(.st-thinking,.is-thinking) .cface .cf-hand{opacity:1;transform:none}
+:is(.st-thinking,.is-thinking) .cface .cf-think{opacity:1}
+:is(.st-thinking,.is-thinking) .cface .cf-think circle{animation:cfdot 1.2s ease-in-out infinite}
+:is(.st-thinking,.is-thinking) .cface .pu{transform:translate(2px,-2.4px)}
+:is(.st-thinking,.is-thinking) .cface .cf-brows .br{transform:translateY(-3px)}
+:is(.st-thinking,.is-thinking) .cface .m-neutral{opacity:0}:is(.st-thinking,.is-thinking) .cface .m-flat{opacity:1}
+:is(.st-thinking,.is-thinking) .cface .cf-head{animation:none;transform:rotate(-3deg)}
+/* impressed */
+:is(.st-impressed,.mood-good) .cface .cf-brows path{transform:translateY(-3px)}
+:is(.st-impressed,.mood-good) .cface .m-neutral{opacity:0}:is(.st-impressed,.mood-good) .cface .m-smile{opacity:1}
+:is(.st-impressed,.mood-good) .cface .cf-lines{opacity:1}
+/* hype */
+.st-hype .cface .cf-brows path{transform:translateY(-4.5px)}
+.st-hype .cface .cf-eyes{transform:scale(1.06)}
+.st-hype .cface .m-neutral{opacity:0}.st-hype .cface .m-grin{opacity:1}
+.st-hype .cface .cf-lines,.st-hype .cface .cf-spark{opacity:1}
+.st-hype .cface .cf-head{animation:cfbob .5s ease-in-out 3}
+@keyframes cfbob{50%{transform:translateY(-2px) rotate(1.5deg)}}
+/* warning */
+:is(.st-warning,.mood-bad) .cface .cf-brows .bl{transform:translateY(1.5px) rotate(8deg)}
+:is(.st-warning,.mood-bad) .cface .cf-brows .br{transform:translateY(1.5px) rotate(-8deg)}
+:is(.st-warning,.mood-bad) .cface .lid,:is(.st-warning,.mood-bad) .cface .lash{transform:translateY(1.6px)}
+:is(.st-warning,.mood-bad) .cface .m-neutral{opacity:0}:is(.st-warning,.mood-bad) .cface .m-flat{opacity:1}
+:is(.st-warning,.mood-bad) .cface .cf-warn{opacity:1}
+/* suspicious: نظرة جانبية وحاجب مرفوع */
+.st-suspicious .cface .cf-brows .br{transform:translateY(-4px)}
+.st-suspicious .cface .cf-brows .bl{transform:translateY(1.8px) rotate(5deg)}
+.st-suspicious .cface .lid,.st-suspicious .cface .lash{transform:translateY(2.8px)}
+.st-suspicious .cface .pu{transform:translateX(-2.6px)}
+.st-suspicious .cface .m-neutral{opacity:0}.st-suspicious .cface .m-flat{opacity:1}
+.st-suspicious .cface .cf-head{animation:none;transform:rotate(2.5deg)}
+/* celebrating */
+.st-celebrating .cface .cf-eyes{opacity:0}.st-celebrating .cface .cf-happy{opacity:1}
+.st-celebrating .cface .cf-brows path{transform:translateY(-4px)}
+.st-celebrating .cface .m-neutral{opacity:0}.st-celebrating .cface .m-grin{opacity:1}
+.st-celebrating .cface .cf-lines,.st-celebrating .cface .cf-spark{opacity:1}
+.st-celebrating .cface .cf-spark{animation:cftw .9s ease-in-out infinite alternate}
+.st-celebrating .cface .cf-head{animation:cfbob .45s ease-in-out 4}
+@keyframes cftw{to{opacity:.35}}
+/* roasting: ابتسامة جانبية وتعليق خفيف */
+.st-roasting .cface .cf-brows .br{transform:translateY(-4.5px)}
+.st-roasting .cface .lid,.st-roasting .cface .lash{transform:translateY(2.4px)}
+.st-roasting .cface .pu{transform:translateX(2px)}
+.st-roasting .cface .m-neutral{opacity:0}.st-roasting .cface .m-smirk{opacity:1}
+.st-roasting .cface .cf-head{animation:none;transform:rotate(-2deg)}
+/* الكلام يغلب أي فم */
+.is-talking .cface .m{opacity:0!important}
+.is-talking .cface .m-talk{animation:cft1 .44s steps(1) infinite}
+.is-talking .cface .m-neutral{animation:cft2 .44s steps(1) infinite}
+.is-talking:is(.st-hype,.st-celebrating,.st-impressed,.mood-good) .cface .m-neutral{animation:none}
+.is-talking:is(.st-hype,.st-celebrating,.st-impressed,.mood-good) .cface .m-grin{animation:cft2 .44s steps(1) infinite}
+@keyframes cft1{0%{opacity:1}50%{opacity:0}}@keyframes cft2{0%{opacity:0}50%{opacity:1}}
+/* صور حقيقية اختيارية */
+.cphoto{position:relative;width:100%;height:100%}.cphoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.cphoto img[data-s=idle]{opacity:1}
+[data-cstate]:not([data-cstate=idle]) .cphoto img[data-s=idle]{opacity:0}
+[data-cstate=thinking] .cphoto img[data-s=thinking],[data-cstate=impressed] .cphoto img[data-s=impressed],[data-cstate=hype] .cphoto img[data-s=hype],[data-cstate=warning] .cphoto img[data-s=warning],[data-cstate=suspicious] .cphoto img[data-s=suspicious],[data-cstate=celebrating] .cphoto img[data-s=celebrating],[data-cstate=roasting] .cphoto img[data-s=roasting]{opacity:1}
+.cfc{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:center;padding:20px;margin-bottom:22px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(120deg,rgba(34,211,238,.07),transparent 55%),var(--glass);backdrop-filter:blur(10px)}
+.cfc-av{width:150px;height:150px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 45% 35%,#1d2c48,#0b1222);box-shadow:0 0 0 2px var(--acc),0 0 34px -8px var(--acc)}
+.cfc h2{display:flex;align-items:center;gap:10px;margin:2px 0 6px}
+.cfc-say{min-height:52px;margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-size:16px;line-height:1.6}
+.cfc-chips{display:flex;gap:6px;flex-wrap:wrap}
+.cfc-chips button{border:1px solid var(--line2);background:var(--el);border-radius:20px;padding:6px 12px;font-size:13.5px;cursor:pointer;color:var(--ink2)}
+.cfc-chips button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);box-shadow:0 0 12px -4px var(--acc)}
+@media (max-width:600px){.cfc{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.cfc-chips{justify-content:center}.cfc h2{justify-content:center}}
