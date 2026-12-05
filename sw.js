@@ -1,7 +1,7 @@
 /* عامل الخدمة: يحفظ ملفات التطبيق للعمل بدون إنترنت.
    ملفات التطبيق: الشبكة أولًا ثم النسخة المحفوظة (تصل التحديثات فورًا).
    الخطوط والمكتبات الثقيلة: المحفوظ أولًا. غيّر VERSION عند كل إصدار. */
-const VERSION = 'gms-v8';
+const VERSION = 'gms-v9';
 const CORE = [
   './', './index.html', './js/version.js', './manifest.webmanifest', './css/app.css',
   './js/chess.js', './js/data.js', './js/data-en.js', './js/board.js', './js/board3d.js', './js/store.js',
@@ -27,6 +27,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => { if (res.ok || res.type === 'opaque') { const cp = res.clone(); caches.open(VERSION).then(c => c.put(r, cp)); } return res; })));
     return;
   }
-  e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(VERSION).then(c => c.put(r, cp)); } return res; })
+  /* no-cache: نسأل السيرفر كل مرة بدل ما ناخد نسخة قديمة من كاش المتصفح */
+  e.respondWith(fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { if (res.ok) { const cp = res.clone(); caches.open(VERSION).then(c => c.put(r, cp)); } return res; })
     .catch(() => caches.match(r, { ignoreSearch: true }).then(hit => hit || (r.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
 });

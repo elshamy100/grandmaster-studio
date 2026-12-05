@@ -235,6 +235,7 @@
       ${sw('sounds', L('🔊 أصوات النقلات والاحتفالات', '🔊 Move and celebration sounds'), L('أصوات خفيفة للنقل والأخذ والنجاح', 'Soft sounds for moves, captures and wins'))}
       ${sw('coachFloat', L('المدرب على جنب الشاشة', 'Coach on the side of the screen'), L('يوسف يظهر في الركن ويعلّق على نقلاتك', 'Youssef appears in the corner and reacts to your moves'))}
       <div class="set" style="align-items:flex-start"><div>🎙️ ${L('صوت يوسف', "Youssef's voice")}<small id="vNow"></small></div><button class="btn s" id="vTest">🔊 ${L('جرّب صوت يوسف', 'Test the voice')}</button></div>
+      ${App.lang() === 'en' ? '' : `<div class="set" style="align-items:flex-start"><div>📥 ${L('صوت يوسف جوه التطبيق', "Youssef's voice inside the app")}<small id="vpInfo">${L('كل درس بيتسجّل بصوت Gemini المصري مرة واحدة ويتحفظ على جهازك، وبعدها يشتغل من غير نت ومن غير مفتاح.', 'Each lesson is recorded once and saved on this device.')}</small><small id="vpProg"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn s pri" id="vpGo">📥 ${L('سجّل كل الدروس', 'Record all lessons')}</button><button class="btn s" id="vpDel">${L('امسح', 'Clear')}</button></div></div>`}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:4px 0 8px">
         <label class="sm muted">${L('مصدر الصوت', 'Voice source')}<select class="input" id="vEng">${[['auto', L('تلقائي (المصري الأول)', 'Auto (Egyptian first)')], ['device', L('صوت الجهاز بس', 'Device voice only')]].map(([v, t]) => `<option value="${v}" ${(s.voiceEngine || 'auto') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="sm muted">${L('صوت Gemini', 'Gemini voice')}<select class="input" id="vG">${[['Puck', L('شاب متحمس', 'Upbeat young')], ['Orus', L('شاب هادي', 'Calm young')], ['Charon', L('رخيم وواثق', 'Deep, confident')], ['Fenrir', L('حماسي', 'Excitable')]].map(([v, t]) => `<option value="${v}" ${(s.gVoice || 'Puck') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -266,6 +267,24 @@
     el.querySelector('#vEng').onchange = e => { s.voiceEngine = e.target.value; save(); vNow(); };
     el.querySelector('#vG').onchange = e => { s.gVoice = e.target.value; save(); };
     el.querySelector('#vW').onchange = e => { s.webVoice = e.target.value; save(); vNow(); };
+    const vp = el.querySelector('#vpGo');
+    if (vp) { const prog = el.querySelector('#vpProg'); const all = () => ACADEMY.openings.flatMap(o => Store.lines(o).map(l => [o, l]));
+      const info = async () => { const st = await App.VoicePack.stats(); prog.textContent = L(`متسجّل: ${st.lessons} درس من ${all().length}`, `Recorded: ${st.lessons} of ${all().length} lessons`); };
+      info();
+      let busy = false;
+      vp.onclick = async () => { if (busy) { busy = false; vp.textContent = '📥 ' + L('سجّل كل الدروس', 'Record all lessons'); return; }
+        if (!App.Gemini.key()) { toast(L('حط مفتاح Gemini الأول في «المدرب خارج Claude».', 'Add a Gemini key first.')); return; }
+        busy = true; vp.textContent = '⏸ ' + L('وقّف', 'Stop'); let n = 0, made = 0; const list = all();
+        for (const [o, l] of list) { if (!busy) break; n++;
+          prog.textContent = L(`بيسجّل ${n} من ${list.length}: ${D.name(o)}…`, `Recording ${n}/${list.length}…`);
+          try { const texts = await App.lessonTexts(o, l); if (await App.VoicePack.has(texts, 'ar')) continue;
+            await App.VoicePack.lesson(texts, 'ar'); made++; await new Promise(r => setTimeout(r, 21000)); /* 3 طلبات في الدقيقة على الخطة المجانية */ }
+          catch (e) { busy = false; toast(e && e.code === 'rate_limited' ? L(`سجّلت ${made} درس النهارده. الحصة المجانية خلصت، دوس تاني بكرة ويكمّل من مكانه.`, `Recorded ${made} today; free quota used up. Tap again tomorrow.`) : L('وقف التسجيل: ', 'Stopped: ') + ((e && (e.code || e.message)) || '')); }
+        }
+        if (busy) toast(L('✅ كل الدروس متسجّلة بصوت يوسف المصري على جهازك', '✅ All lessons recorded on this device'));
+        busy = false; vp.textContent = '📥 ' + L('سجّل كل الدروس', 'Record all lessons'); info(); };
+      el.querySelector('#vpDel').onclick = async () => { await App.VoicePack.clear(); toast(L('اتمسحت التسجيلات', 'Recordings cleared')); info(); };
+    }
     el.querySelector('#vTest').onclick = async () => { const b = el.querySelector('#vTest'); b.disabled = true; const t = L('أهلًا يا معلم! أنا يوسف، مدربك في GRANDIQ. يلا بينا نلعب شطرنج ونتعلم حاجات حلوة، ولو غلطت ما تزعلش، هضحك عليك شوية بس وبعدين أشرحلك 😄', "Hey there! I'm Youssef, your GRANDIQ coach. Let's play some chess and learn cool stuff.");
       try { await App.Voice.speak(App.spoken(t.replace(/[^\p{L}\p{N}\s.,؟?!،]/gu, ''), App.lang() === 'en' ? 'en' : 'ar'), { lang: App.lang() === 'en' ? 'en' : 'ar' }); } catch (er) { toast(L('مفيش صوت متاح هنا.', 'No voice available here.')); } b.disabled = false; vNow();
       const V = App.Voice, le = V.lastErr, sm = el.querySelector('#vNow'); if (V.kind === 'gemini' && V.gModel && !le) sm.textContent = L(`🇪🇬 شغال بصوت Gemini المصري (${V.gModel})`, `🇪🇬 Using the Gemini Egyptian voice (${V.gModel})`);

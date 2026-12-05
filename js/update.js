@@ -24,7 +24,7 @@
     if (v.n <= cur()) { if (manual) App.toast(L(`✅ عندك آخر إصدار (${cur()})`, `✅ You're on the latest build (${cur()})`)); return; }
     /* ويب: تحديث صامت لو التطبيق لسه فاتح ومحدش لمسه */
     let tried = null; try { tried = sessionStorage.getItem('gms-tried'); } catch (e) {}
-    if (mode() === 'web' && !touched && Date.now() - boot < 8000 && tried !== String(v.n)) { try { sessionStorage.setItem('gms-updated', String(v.n)); sessionStorage.setItem('gms-tried', String(v.n)); } catch (e) {} location.reload(); return; }
+        if (mode() === 'web' && !touched && Date.now() - boot < 8000 && tried !== String(v.n)) { try { sessionStorage.setItem('gms-tried', String(v.n)); } catch (e) {} hardReload(v.n); return; }
     banner(v);
   }
   function banner(v) {
@@ -34,11 +34,32 @@
       <button class="btn s pri" data-u="go">${icon('upload')} ${L('حدّث الآن', 'Update now')}</button><button class="ib" data-u="later" aria-label="${L('بعدين', 'Later')}">${icon('x')}</button>`;
     document.body.appendChild(d); FX && FX.sound('pop');
     d.onclick = e => { const x = e.target.closest('[data-u]'); if (!x) return; if (x.dataset.u === 'later') { d.remove(); return; }
-      if (mode() === 'web') { try { sessionStorage.setItem('gms-updated', String(v.n)); } catch (er) {} location.reload(); }
-      else { location.href = v.url; x.disabled = true; x.textContent = L('بيتحمّل…', 'Downloading…'); setTimeout(() => d.remove(), 6000); } };
+      x.disabled = true; x.textContent = L('بيتحدّث…', 'Updating…');
+      if (mode() === 'web') hardReload(v.n);
+      else openApk(v, d, x); };
+  }
+  /* ويب: الملفات القديمة كانت بتفضل محفوظة في كاش المتصفح (GitHub Pages بيخزّنها 10 دقايق)، فالصفحة ترجع بنفس الإصدار و«حدّث الآن» يفضل يطلع.
+     دلوقتي بنجيب كل ملف من الشبكة غصب ونمسح الكاش قبل إعادة التحميل. */
+  async function hardReload(n) {
+    try { sessionStorage.setItem('gms-updated', String(n)); } catch (e) {}
+    const urls = new Set([location.pathname, 'index.html', 'version.json', 'sw.js']);
+    document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest][href]').forEach(e => { const u = e.src || e.href; if (u && new URL(u, location.href).origin === location.origin) urls.add(u); });
+    try { await Promise.all([...urls].map(u => fetch(u, { cache: 'reload' }).catch(() => {}))); } catch (e) {}
+    try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) {}
+    try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) {}
+    location.reload();
+  }
+  /* أندرويد: الـ WebView ما بيعرفش ينزّل ملفات، فبنفتح رابط الـ APK في المتصفح (Chrome) وهو ينزّله. */
+  async function openApk(v, d, x) {
+    const C = window.Capacitor; let ok = false;
+    try { const B = C && (C.Plugins.Browser || (C.registerPlugin && C.registerPlugin('Browser'))); if (B && B.open) { await B.open({ url: v.url }); ok = true; } } catch (e) {}
+    if (!ok) { try { ok = !!window.open(v.url, '_system'); } catch (e) {} }
+    if (!ok) location.href = v.url;
+    d.querySelector('.xs').innerHTML = L(`لو التحميل ما بدأش، افتح الرابط ده من Chrome: <a href="${v.url}" target="_blank" rel="noopener">GRANDIQ.apk</a>. بعد ما يخلص افتح الملف ← ثبّت.`, `If the download didn't start, open this link in Chrome: <a href="${v.url}" target="_blank" rel="noopener">GRANDIQ.apk</a>, then open the file → Install.`);
+    x.disabled = false; x.textContent = L('حمّل تاني', 'Download again');
   }
   function welcome() { let n = null; try { n = sessionStorage.getItem('gms-updated'); sessionStorage.removeItem('gms-updated'); } catch (e) {}
-    if (n) setTimeout(() => { App.toast(L(`✨ اتحدّث للإصدار ${n}`, `✨ Updated to build ${n}`)); }, 1200); }
+    if (n) setTimeout(() => { if (cur() >= +n) App.toast(L(`✨ اتحدّث للإصدار ${n}`, `✨ Updated to build ${n}`)); else { shown = +n; App.toast(L('التحديث لسه بيتنشر على السيرفر، هيوصلك لوحده كمان دقيقة.', 'The update is still being published; it will arrive in a minute.')); } }, 1200); }
   App.update = { check, cur, mode };
   App.updateInit = () => { if (mode() === 'off') return; welcome(); setTimeout(() => check(), 2500); setInterval(() => check(), 30 * 60e3);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); };
